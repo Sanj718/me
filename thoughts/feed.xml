@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>Thoughts — Sanjar Sobirjonov</title>
+    <link>https://sanjar.dev/thoughts/</link>
+    <atom:link href="https://sanjar.dev/thoughts/feed.xml" rel="self" type="application/rss+xml" />
+    <description>Short essays and notes by Sanjar Sobirjonov.</description>
+    <language>en</language>
+    <item>
+      <title>Why purpose feels heavier than glory</title>
+      <link>https://sanjar.dev/thoughts/why-purpose-feels-heavier-than-glory/</link>
+      <guid isPermaLink="true">https://sanjar.dev/thoughts/why-purpose-feels-heavier-than-glory/</guid>
+      <pubDate>Tue, 01 Dec 2026 12:00:00 GMT</pubDate>
+      <description>Purpose is a debt you pay daily; glory arrives once, if at all. Five reasons a purpose feels heavy, and why the weight is partly the proof it is real.</description>
+      <content:encoded><![CDATA[<p>It doesn’t have to. But there are real reasons it often does.</p><p><strong>Purpose is a debt you pay daily.</strong> The glory, if it comes, arrives once. The work arrives every morning. A purpose worth having is bigger than one day’s effort, so on any given day you are behind it. That gap between where you are and where the purpose points is what you feel as weight.</p><p><strong>Glory is for other people. The burden is yours.</strong> Recognition lives in the eyes of others and shows up late, unevenly, or never. The cost lives in your body and your calendar and shows up on time. You experience the full price and only a fraction of the reward, so the ledger looks lopsided from the inside.</p><p><strong>Purpose removes your excuses.</strong> Someone without a purpose can drift and feel fine. Once you have one, every wasted hour has a name. That is not the purpose adding suffering. It is the purpose making visible what was already being lost.</p><p><strong>We confuse purpose with destination.</strong> If purpose means “arriving somewhere,” then every day before arrival is a failure, and the whole journey is a burden. If purpose means “a direction worth walking,” then the walking itself is the point, and the burden shrinks to the ordinary tiredness of someone doing something real.</p><p><strong>The burden is partly the proof.</strong> Light things do not weigh on you. If a purpose were costless, it would not be able to carry anything either. The strain is what tells you it has substance.</p><p>Purpose is heavier than glory because glory is a moment and purpose is a life. The question is not how to make it weigh less, but whether it is a weight you would choose to carry anyway.</p><p>The people who seem to find glory in it are usually the ones who stopped waiting for it and started counting the carrying itself as the reward.</p>]]></content:encoded>
+    </item>
+    <item>
+      <title>There is no finish line</title>
+      <link>https://sanjar.dev/thoughts/there-is-no-finish-line/</link>
+      <guid isPermaLink="true">https://sanjar.dev/thoughts/there-is-no-finish-line/</guid>
+      <pubDate>Tue, 01 Dec 2026 12:00:00 GMT</pubDate>
+      <description>Improvement is a continuous process with no finish line: keep cycling through the four laws of behavior change to find the next one percent.</description>
+      <content:encoded><![CDATA[<p>It is a continuous process. There is no finish line and no permanent solution.</p><p>Whenever you think about what to improve, go back through the four laws of behavior change and look for the bottleneck. Make it obvious. Make it attractive. Make it easy. Make it satisfying.</p><p>Again and again. Always looking for a new way to get one percent better.</p>]]></content:encoded>
+    </item>
+  </channel>
+</rss>

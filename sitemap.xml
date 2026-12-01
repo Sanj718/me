@@ -1,4 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://sanjar.dev/</loc></url>
+  <url><loc>https://sanjar.dev/</loc><lastmod>2026-12-01</lastmod></url>
+  <url><loc>https://sanjar.dev/tinkering/</loc><lastmod>2026-12-01</lastmod></url>
+  <url><loc>https://sanjar.dev/tinkering/pigment-mural/</loc><lastmod>2026-12-01</lastmod></url>
+  <url><loc>https://sanjar.dev/tinkering/herdr-dictate/</loc><lastmod>2026-11-03</lastmod></url>
+  <url><loc>https://sanjar.dev/thoughts/</loc><lastmod>2026-12-01</lastmod></url>
+  <url><loc>https://sanjar.dev/thoughts/why-purpose-feels-heavier-than-glory/</loc><lastmod>2026-12-01</lastmod></url>
+  <url><loc>https://sanjar.dev/thoughts/there-is-no-finish-line/</loc><lastmod>2026-12-01</lastmod></url>
+  <url><loc>https://sanjar.dev/tinkering/mural/</loc><lastmod>2026-12-01</lastmod></url>
+  <url><loc>https://sanjar.dev/tinkering/mural/how-it-works.html</loc><lastmod>2026-12-01</lastmod></url>
 </urlset>
