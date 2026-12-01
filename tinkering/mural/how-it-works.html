@@ -24,41 +24,63 @@
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "TechArticle", "@id": "https://sanjar.dev/tinkering/mural/how-it-works.html#article", "headline": "How the pigment mural is built", "description": "How the Pigment Mural works, without code: a painting as 650,000 grains, curl-noise flow, sharp edges while drifting, decay, and morphing between paintings.", "url": "https://sanjar.dev/tinkering/mural/how-it-works.html", "image": "https://sanjar.dev/tinkering/mural/cover.jpg", "datePublished": "2026-12-01", "inLanguage": "en", "author": {"@type": "Person", "@id": "https://sanjar.dev/#person", "name": "Sanjar Sobirjonov", "url": "https://sanjar.dev/"}, "publisher": {"@type": "Person", "@id": "https://sanjar.dev/#person", "name": "Sanjar Sobirjonov", "url": "https://sanjar.dev/"}, "about": {"@id": "https://sanjar.dev/tinkering/mural/#work"}, "keywords": "WebGL 2, particles, curl noise, generative art, creative coding, shaders"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Sanjar Sobirjonov", "item": "https://sanjar.dev/"}, {"@type": "ListItem", "position": 2, "name": "Tinkering", "item": "https://sanjar.dev/tinkering/"}, {"@type": "ListItem", "position": 3, "name": "Pigment Mural", "item": "https://sanjar.dev/tinkering/mural/"}, {"@type": "ListItem", "position": 4, "name": "How it is built", "item": "https://sanjar.dev/tinkering/mural/how-it-works.html"}]}]}</script>
 <!-- /seo -->
 <style>
-  :root { --bg: #0d0b0a; --panel: #17130f; --line: rgba(232,220,192,.18); --text: #d8ccb2; --strong: #f1e7cf; --gold: #d9a441; --dim: #a39880; }
+  /* The site's tokens (sanjar.dev): dark by default, light when the site or the system says so. */
+  :root { --ink: #0a0a0b; --panel: #111113; --line: #222226; --fg: #ededee; --text: rgba(237,237,238,.85); --mute: #8a8a93; --accent: #a3e635; color-scheme: dark; }
+  :root[data-theme="light"] { --ink: #fafaf9; --panel: #ffffff; --line: #e4e4e7; --fg: #18181b; --text: rgba(24,24,27,.85); --mute: #62626c; --accent: #4d7c0f; color-scheme: light; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.6 Georgia, "Times New Roman", serif; }
-  main { max-width: 760px; margin: 0 auto; padding: 48px 20px 96px; }
-  h1 { font-size: 34px; line-height: 1.15; color: var(--strong); margin: 0 0 12px; font-weight: normal; }
-  h2 { font-size: 23px; color: var(--strong); margin: 56px 0 10px; font-weight: normal; }
-  h2 span { color: var(--gold); margin-right: 10px; }
-  p { margin: 0 0 14px; }
-  .lead { font-size: 19px; color: var(--strong); }
-  a { color: var(--gold); }
-  code { font: 14px/1.4 ui-monospace, Menlo, monospace; background: var(--panel); padding: 1px 5px; border-radius: 4px; color: var(--strong); }
-  pre { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow-x: auto; margin: 0 0 14px; }
-  pre code { background: none; padding: 0; font-size: 13.5px; line-height: 1.55; }
-  .demo { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin: 18px 0 8px; }
-  .demo canvas { display: block; width: 100%; height: auto; border-radius: 6px; background: #120e0d; touch-action: none; cursor: crosshair; }
-  .controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin-top: 12px; font-size: 14px; color: var(--strong); }
+  body { margin: 0; background: var(--ink); color: var(--text); font: 17px/1.65 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+  ::selection { background: var(--accent); color: var(--ink); }
+  main { max-width: 672px; margin: 0 auto; padding: 40px 20px 96px; }
+  @media (min-width: 640px) { main { padding-top: 64px; } }
+  .crumb { font: 12px/1 ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: var(--mute); text-decoration: none; }
+  .crumb:hover { color: var(--accent); }
+  h1 { font-size: 30px; line-height: 1.15; letter-spacing: -0.02em; color: var(--fg); margin: 24px 0 0; font-weight: 600; }
+  .meta { font: 12px/1.4 ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: var(--mute); margin: 12px 0 0; }
+  h2 { font-size: 18px; letter-spacing: -0.01em; color: var(--fg); margin: 56px 0 12px; font-weight: 600; }
+  h2 span { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-right: 10px; border: 1px solid var(--line); border-radius: 50%;
+    background: var(--panel); color: var(--accent); font: 12px/1 ui-monospace, "SF Mono", Menlo, Consolas, monospace; vertical-align: 2px; }
+  p { margin: 0 0 16px; }
+  b { color: var(--fg); font-weight: 600; }
+  .lead { font-size: 19px; color: var(--fg); }
+  a { color: var(--fg); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; transition: color .2s, text-decoration-color .2s; }
+  a:hover { color: var(--accent); text-decoration-color: var(--accent); }
+  code { font: 14px/1.4 ui-monospace, "SF Mono", Menlo, monospace; background: var(--panel); border: 1px solid var(--line); padding: 1px 5px; border-radius: 5px; color: var(--fg); }
+  pre { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; overflow-x: auto; margin: 0 0 16px; }
+  pre code { background: none; border: 0; padding: 0; font-size: 13px; line-height: 1.6; }
+  .tldr { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; margin: 32px 0; font-size: 15px; line-height: 1.6; color: var(--text); }
+  .tldr b { font: 12px/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .2em; text-transform: uppercase; color: var(--accent); margin-right: 8px; }
+  .demo { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin: 24px 0 10px; }
+  .demo canvas { display: block; width: 100%; height: auto; border-radius: 8px; background: #120e0d; touch-action: none; cursor: crosshair; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin: 12px 4px 2px; font-size: 14px; color: var(--fg); }
   .controls label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
-  .controls input[type=range] { width: 150px; accent-color: var(--gold); }
-  .controls input[type=checkbox] { accent-color: var(--gold); width: 16px; height: 16px; }
-  .controls button { font: inherit; color: var(--strong); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
-  .controls button:hover { border-color: var(--strong); }
-  .note { font-size: 14px; color: var(--dim); margin: 0 0 14px; }
-  table { width: 100%; border-collapse: collapse; font-size: 15px; margin: 6px 0 14px; }
-  th, td { text-align: left; padding: 8px 10px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
-  th { color: var(--dim); font-weight: normal; font-size: 13px; letter-spacing: .05em; text-transform: uppercase; }
-  td:first-child { color: var(--strong); white-space: nowrap; }
-  .try { color: var(--gold); }
-  .eg { border-left: 3px solid var(--gold); background: var(--panel); border-radius: 0 8px 8px 0; padding: 12px 16px; margin: 0 0 14px; }
-  .eg b { color: var(--strong); }
-  @media (max-width: 520px) { td:first-child { white-space: normal; } }
+  .controls input[type=range] { width: 150px; accent-color: var(--accent); }
+  .controls input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; }
+  .controls button { font: inherit; color: var(--fg); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+  .controls button:hover { border-color: var(--accent); color: var(--accent); }
+  .note { font-size: 14px; color: var(--mute); margin: 0 0 16px; }
+  .try { font-size: 15px; color: var(--accent); }
+  .eg { border: 1px solid var(--line); border-left: 3px solid var(--accent); background: var(--panel); border-radius: 0 10px 10px 0; padding: 12px 16px; margin: 0 0 16px; font-size: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; margin: 6px 0 16px; }
+  th, td { text-align: left; padding: 9px 10px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--mute); font: 12px/1.4 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .12em; text-transform: uppercase; }
+  td:first-child { color: var(--fg); white-space: nowrap; }
+  footer { margin-top: 64px; padding-top: 28px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 14px; }
+  footer .copy { width: 100%; margin-top: 10px; font-size: 12px; color: var(--mute); }
+  @media (max-width: 520px) { td:first-child { white-space: normal; } h1 { font-size: 26px; } }
 </style>
-</head>
+<script>
+  // Same as the rest of the site: a saved choice wins, otherwise follow the system theme.
+  var saved = null; try { saved = localStorage.getItem('theme') } catch (e) {}
+  if ((saved || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')) === 'light') document.documentElement.dataset.theme = 'light'
+</script>
+  <script defer src="https://cloud.umami.is/script.js" data-website-id="1c290829-7473-46bd-a99a-0d04fad52acc" data-domains="sanjar.dev"></script>
+  </head>
 <body>
 <main>
+<nav id="crumb" aria-label="Breadcrumb"><a class="crumb" href="https://sanjar.dev/tinkering/pigment-mural/">← Pigment Mural</a></nav>
 <h1>How the pigment mural is built</h1>
+<p class="meta">Dec 1, 2026 · WebGL 2 · no libraries</p>
+<p class="tldr"><b>TL;DR</b> The picture is 650,000 tiny dots that each know their home spot, an invisible river pushes them around, your mouse calms it, and the graphics card works out where every dot is, from scratch, 60 times a second.</p>
 <p class="lead">The wall is not a video. It is a picture made of 650,000 tiny dots of colour, and the computer moves every dot a little, sixty times a second.</p>
 <p>It is a fan re-creation of the Mural of Souls from the series <i>Foundation</i>: a wall of living pigment that slowly falls apart unless someone tends it.</p>
 <p>That is the whole trick. The rest of this page takes it apart into six small ideas. Each one starts with something you already know from everyday life, then says how the mural does the same thing. You do not need to know anything about programming.<span id="back"> <a href="index.html">Open the mural</a>.</span></p>
@@ -92,6 +114,16 @@
 <h2><span>2</span>Why the grains drift</h2>
 <div class="eg"><b>Think of leaves on a slow river.</b> Each leaf goes where the water under it goes. Two leaves side by side travel together. No leaf decides anything; the water does.</div>
 <p>The mural has an invisible river like that, spread over the whole wall, full of slow swirls. Every grain is pushed by the swirl it sits in. Because neighbours feel almost the same push, colours stretch into long marbled ribbons, as they do in the show.</p>
+<div class="demo">
+  <canvas id="river" width="720" height="360" role="img" aria-label="A hand-drawn sketch: blue streams of a river flowing across the wall, little coloured tiles riding on it, each tied to its home by a thin gold thread"></canvas>
+  <div class="controls">
+    <label><input id="rvWater" type="checkbox" checked> The river</label>
+    <label><input id="rvHome" type="checkbox" checked> Homes</label>
+    <label><input id="rvMap" type="checkbox"> The wind map</label>
+    <label>Looseness <input id="rvLoose" type="range" min="0" max="1" step="0.01" value="0.55"></label>
+  </div>
+</div>
+<p class="note">Here's the river made visible ✏️ The blue lines are the water, and they slowly change as the swirls drift. Each little tile is a grain; the faint ring is its home and the gold thread ties the two together. Every frame each tile starts at home and lets the river carry it, no memory of where it was. Slide Looseness to zero and everyone's back home.</p>
 <div class="eg"><b>Think of stirring milk into coffee.</b> The milk stretches into ribbons but the cup never gets a dry spot or a pile. The mural's swirls are made the same way: they turn the grains around each other without ever squeezing them together or leaving a hole. (The technical name is "curl noise".)</div>
 <p>Here is the part people find surprising. The computer does <b>not</b> keep track of where each grain is. It only remembers each grain's home. Sixty times a second it asks the same question again for every grain: "starting from home, where does the river carry you right now?"</p>
 <div class="eg"><b>Think of a clock.</b> A clock hand does not remember where it was a second ago. If you know the time, you know where the hand is. The wall works like that: tell it the time and it knows where all 650,000 grains are. Nothing to store, nothing to go wrong.</div>
@@ -159,6 +191,12 @@
 </table>
 <p class="note">The demos on this page are simplified copies with made-up pictures. The ideas are the same; the real page does them on the graphics card.</p>
 <p class="note">This is a fan project inspired by the Mural of Souls in <i>Foundation</i> (Apple TV+). It is not affiliated with or endorsed by Apple or the makers of the show.</p>
+<footer id="sitefoot">
+  <a href="https://sanjar.dev/tinkering/pigment-mural/">Pigment Mural</a>
+  <a href="https://github.com/Sanj718/pigment-mural">Code on GitHub</a>
+  <a href="https://sanjar.dev/">Sanjar Sobirjonov</a>
+  <p class="copy">© 2026 Sanjar Sobirjonov</p>
+</footer>
 </main>
 
 <script>
@@ -166,6 +204,7 @@
 'use strict';
 if (/embed/.test(location.hash)) {                                  // shown inside the mural: no link back, room for the close button, Esc closes
   document.getElementById('back').remove(); document.querySelector('h1').style.paddingRight = '48px';
+  ['crumb', 'sitefoot'].forEach((id) => document.getElementById(id)?.remove());
   addEventListener('keydown', e => { if (e.key === 'Escape') parent.postMessage('close-how', '*'); });
 }
 const cv = document.getElementById('demo'), g = cv.getContext('2d');
@@ -298,6 +337,149 @@ function frame(now) {
   }
   requestAnimationFrame(frame);
 }
+requestAnimationFrame(frame);
+})();
+</script>
+<script>
+// ---- the river, sketched: streams of the flow, grains riding it from their homes, and the wind map ----
+(() => {
+'use strict';
+const cv = document.getElementById('river'); if (!cv) return;
+const W = 720, H = 360, dpr = Math.min(2, window.devicePixelRatio || 1);
+cv.width = W * dpr; cv.height = H * dpr;
+const g = cv.getContext('2d'); g.scale(dpr, dpr);
+const water = document.getElementById('rvWater'), homes = document.getElementById('rvHome'), map = document.getElementById('rvMap'), loose = document.getElementById('rvLoose');
+const ink = '#e8dcc0', gold = '#d9a441', blue = '#5fb4c9', dim = 'rgba(232,220,192,.35)';
+
+// the same smooth noise and curl as the demo above
+const perm = Float32Array.from({ length: 4096 }, Math.random);
+function noise(x, y, z) {
+  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+  let fx = x - xi, fy = y - yi, fz = z - zi;
+  fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy); fz = fz * fz * (3 - 2 * fz);
+  const at = (a, b, c) => perm[((a * 73 + b * 151 + c * 331) % 4096 + 4096) % 4096];
+  const lerp = (a, b, k) => a + (b - a) * k;
+  return lerp(
+    lerp(lerp(at(xi, yi, zi), at(xi + 1, yi, zi), fx), lerp(at(xi, yi + 1, zi), at(xi + 1, yi + 1, zi), fx), fy),
+    lerp(lerp(at(xi, yi, zi + 1), at(xi + 1, yi, zi + 1), fx), lerp(at(xi, yi + 1, zi + 1), at(xi + 1, yi + 1, zi + 1), fx), fy), fz);
+}
+function curl(x, y, t) {
+  const s = 1 / 120, e = 0.01, n0 = noise(x * s, y * s, t);
+  return [(noise(x * s, y * s + e, t) - n0) / e, (n0 - noise(x * s + e, y * s, t)) / e];
+}
+
+// hand-drawn look: every line wobbles a little, and the wobble changes a few times a second ("boiling" ink)
+let boil = 0;
+const hash = (n) => { const s = Math.sin(n * 127.1 + boil * 311.7) * 43758.5453; return s - Math.floor(s) - 0.5; };
+function sketch(pts, id, wob = 1.2) {
+  for (let pass = 0; pass < 2; pass++) {
+    g.beginPath();
+    pts.forEach(([x, y], i) => {
+      const jx = x + hash(id * 31 + i * 7 + pass * 101) * wob, jy = y + hash(id * 17 + i * 13 + pass * 59) * wob;
+      i ? g.lineTo(jx, jy) : g.moveTo(jx, jy);
+    });
+    g.stroke();
+  }
+}
+
+// grains: homes on a loose grid, coloured from a little sunburst painting
+const grains = [];
+const cols = 22, rows = 11;
+for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+  const x = (c + 0.25 + Math.random() * 0.5) / cols * W, y = (r + 0.25 + Math.random() * 0.5) / rows * H;
+  const a = Math.atan2(y - H / 2, x - W / 2), d = Math.hypot(x - W / 2, (y - H / 2) * 1.4);
+  const colour = d < 55 ? '#a5342c' : d < 80 ? gold : d < 105 ? '#1f8a86' : (Math.floor((a + Math.PI) / (Math.PI / 10)) % 2 ? '#a5342c' : gold);
+  grains.push({ x, y, colour, id: grains.length });
+}
+const carry = (x, y, t, steps) => {                                   // start at home, let the river carry you
+  for (let k = 0; k < steps; k++) { const [vx, vy] = curl(x, y, t); x += vx * 2.4; y += vy * 2.4; }
+  return [x, y];
+};
+function streamline(x, y, t) {                                       // follow the water forwards from a seed
+  const pts = [[x, y]];
+  for (let k = 0; k < 46; k++) {
+    const [vx, vy] = curl(x, y, t), m = Math.hypot(vx, vy) || 1;
+    x += vx / m * 7; y += vy / m * 7;
+    if (x < -10 || x > W + 10 || y < -10 || y > H + 10) break;
+    pts.push([x, y]);
+  }
+  return pts;
+}
+const seeds = [];
+for (let r = 0; r < 6; r++) for (let c = 0; c < 9; c++) seeds.push([(c + 0.2 + Math.random() * 0.6) / 9 * W, (r + 0.2 + Math.random() * 0.6) / 6 * H]);
+
+let t = 0, flow = 0, last = performance.now(), running = true, visible = true;
+let featured = null, featuredAt = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (running) { t += dt * 0.06; flow += dt; }
+  if (running) boil = Math.floor(now / 140);
+  g.fillStyle = '#120e0d'; g.fillRect(0, 0, W, H);
+  g.lineCap = 'round'; g.lineJoin = 'round';
+
+  if (map.checked) {                                                  // the wind map: one arrow per cell
+    g.strokeStyle = dim; g.lineWidth = 1;
+    for (let y = 20; y < H; y += 40) for (let x = 20; x < W; x += 40) {
+      const [vx, vy] = curl(x, y, t), m = Math.hypot(vx, vy) || 1, len = Math.min(16, 6 + m * 5), ux = vx / m, uy = vy / m;
+      const tip = [x + ux * len, y + uy * len];
+      sketch([[x - ux * len * .4, y - uy * len * .4], tip], x * 3 + y, 0.8);
+      sketch([tip, [tip[0] - ux * 5 - uy * 3, tip[1] - uy * 5 + ux * 3]], x + y * 5, 0.6);
+      sketch([tip, [tip[0] - ux * 5 + uy * 3, tip[1] - uy * 5 - ux * 3]], x * 7 + y, 0.6);
+    }
+  }
+
+  if (water.checked) {                                                // the river: faint banks, then water running along them
+    seeds.forEach(([sx, sy], i) => {
+      const pts = streamline(sx, sy, t);
+      if (pts.length < 4) return;
+      g.setLineDash([]); g.strokeStyle = 'rgba(95,180,201,.16)'; g.lineWidth = 3; sketch(pts, i, 1.4);
+      g.setLineDash([7, 13]); g.lineDashOffset = -flow * 28; g.strokeStyle = 'rgba(95,180,201,.75)'; g.lineWidth = 1.3; sketch(pts, i + 500, 0.9);
+    });
+    g.setLineDash([]);
+  }
+
+  const steps = Math.round(+loose.value * 40);
+  grains.forEach((p) => {
+    const [x, y] = carry(p.x, p.y, t, steps);
+    if (homes.checked) {
+      g.strokeStyle = dim; g.lineWidth = 0.9;
+      sketch([[p.x - 3, p.y], [p.x, p.y - 3], [p.x + 3, p.y], [p.x, p.y + 3], [p.x - 3, p.y]], p.id + 900, 0.5);
+      if (steps) { g.strokeStyle = 'rgba(217,164,65,.55)'; g.lineWidth = 0.8; sketch([[p.x, p.y], [(p.x + x) / 2 + hash(p.id) * 4, (p.y + y) / 2 + hash(p.id + 9) * 4], [x, y]], p.id + 1700, 0.6); }
+    }
+    const [vx, vy] = curl(x, y, t), a = Math.atan2(vy, vx), s = 4.2;      // a little tile, turned with the water
+    const c = Math.cos(a), sn = Math.sin(a), corner = (u, v) => [x + u * c - v * sn, y + u * sn + v * c];
+    const pts = [corner(-s, -s), corner(s, -s), corner(s, s), corner(-s, s)];
+    g.fillStyle = p.colour; g.beginPath(); pts.forEach(([px, py], i) => (i ? g.lineTo(px, py) : g.moveTo(px, py))); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(18,14,13,.8)'; g.lineWidth = 0.8; sketch([...pts, pts[0]], p.id + 2500, 0.7);
+  });
+
+  g.font = 'italic 14px Georgia, serif'; g.fillStyle = ink;          // handwritten-ish notes
+  if (water.checked) g.fillText('the river →', 18, 26);
+  if (homes.checked && steps) {                                       // one grain, circled: its home, its thread, where it is now
+    if (!featured || now - featuredAt > 5000) {                       // feature the grain the river has carried farthest, for a while
+      let best = 0;
+      grains.forEach((q) => {
+        const [qx, qy] = carry(q.x, q.y, t, steps), d = Math.hypot(qx - q.x, qy - q.y);
+        if (d > best && Math.min(q.x, qx) > 60 && Math.max(q.x, qx) < W - 200 && Math.min(q.y, qy) > 40 && Math.max(q.y, qy) < H - 40) { best = d; featured = q; }
+      });
+      featuredAt = now;
+    }
+    const p = featured || grains[0], [x, y] = carry(p.x, p.y, t, steps);
+    const ring = (cx, cy, r, id) => sketch(Array.from({ length: 19 }, (_, i) => [cx + Math.cos(i / 18 * 7) * r, cy + Math.sin(i / 18 * 7) * r]), id, 1.6);
+    g.strokeStyle = gold; g.lineWidth = 1.6;
+    ring(p.x, p.y, 10, 7001); ring(x, y, 13, 7002);
+    g.lineWidth = 1.8; sketch([[p.x, p.y], [(p.x + x) / 2, (p.y + y) / 2 - 6], [x, y]], 7003, 1);
+    g.fillStyle = ink;
+    g.fillText('home', p.x - 16, p.y + 26);
+    g.fillText('where the river carried it', Math.min(W - 190, x + 16), Math.max(16, y - 14));
+  }
+  if (map.checked) g.fillText('the wind map: what each grain reads', W - 260, H - 14);
+  if (visible && running) requestAnimationFrame(frame);
+}
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (reduce) running = false;
+new IntersectionObserver(([e]) => { const was = visible; visible = e.isIntersecting; if (visible && !was && running) { last = performance.now(); requestAnimationFrame(frame); } }).observe(cv);
+[water, homes, map, loose].forEach((el) => el.addEventListener('input', () => { if (!running) requestAnimationFrame(frame); }));
 requestAnimationFrame(frame);
 })();
 </script>
