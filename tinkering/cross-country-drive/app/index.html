@@ -1116,9 +1116,9 @@ if(__exports != exports)module.exports = exports;return module.exports}));
 .visual-disclosure > :last-child { margin-bottom: 0; }
 #doc .visual-swim-table { min-width: 480px; table-layout: fixed; }
 #doc .visual-swim-table th:first-child { width: 36%; }
-#doc .visual-swim-tuition { min-width: 460px; }
-#doc .visual-swim-tuition th:first-child { width: 44%; }
-#doc .visual-swim-tuition th:nth-child(2) { width: 34%; }
+#doc .visual-fee-table { min-width: 460px; }
+#doc .visual-fee-table th:first-child { width: 44%; }
+#doc .visual-fee-table th:nth-child(2) { width: 34%; }
 #doc .visual-comparison { min-width: 640px; table-layout: fixed; }
 #doc .visual-comparison th:first-child { width: 19%; }
 .visual-flow { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: var(--space-3); list-style: none; padding: 0 !important; margin: var(--space-3) 0 var(--space-4) !important; counter-reset: none; }
@@ -1795,7 +1795,7 @@ if(__exports != exports)module.exports = exports;return module.exports}));
     }).join('');
 
     const groupDescriptions = {
-      Plan: 'Resolve the home, school, rental, shipping, and cross-country drive before departure.',
+      Plan: 'Plan the cross-country drive before departure.',
       Settle: 'Handle arrival and help the family establish a safe, familiar new rhythm.'
     };
     const groupsHtml = DASH.trackGroupOrder.map(group => {
@@ -2018,41 +2018,13 @@ if(__exports != exports)module.exports = exports;return module.exports}));
     {key: 'know', label: 'Research'},
   ];
 
-  const ROCKLAND_TOPIC_TABS = [
-    {key: 'house', label: 'Rental cash flow', sections: [
-      'rental_dashboard',
-      'known_property_and_financing_facts',
-      'mortgage_and_insurance_questions',
-    ]},
-    {key: 'history', label: 'Tax', sections: ['tax_treatment_and_subsection_45_2']},
-    {key: 'management', label: 'Property management', sections: ['management_decision']},
-    {key: 'tenancy', label: 'Tenants & sale', sections: [
-      'pets_and_property_protection',
-      'tenancy_and_the_eventual_sale',
-    ]},
-    {key: 'next', label: 'Next steps', sections: []},
-  ];
+  const ROCKLAND_TOPIC_TABS = [];
 
-  const SCHOOLS_TOPIC_TABS = [
-    {key: 'eligibility', label: 'Eligibility', sections: ['eligibility_and_proof']},
-    {key: 'schools', label: 'Schools & fit', sections: ['schools_and_program_fit']},
-    {key: 'registration', label: 'Registration & bus', sections: ['registration_and_transportation']},
-    {key: 'next', label: 'Open questions', sections: []},
-  ];
+  const SCHOOLS_TOPIC_TABS = [];
 
-  const SWIM_TOPIC_TABS = [
-    {key: 'clubs', label: 'Club comparison', sections: ['club_comparison', 'joining_checks']},
-    {key: 'costs', label: 'Costs', sections: ['training_fees', 'registration_and_extras', 'family_volunteer_commitment', 'alternative_club_costs']},
-    {key: 'pools', label: 'Pools & schedules', sections: ['pools_and_schedules']},
-    {key: 'tasks', label: 'November actions', sections: ['contact_packet']},
-  ];
+  const SWIM_TOPIC_TABS = [];
 
-  const RENTAL_TOPIC_TABS = [
-    {key: 'decision', label: 'Verdict', sections: ['comparison_at_a_glance']},
-    {key: 'compare', label: 'Plans & comparison', sections: ['decision_comparison']},
-    {key: 'checks', label: 'Exact-suite checks', sections: ['exact_unit_checks']},
-    {key: 'next', label: 'Costs & next steps', sections: ['costs_lease_and_application', 'next_actions']},
-  ];
+  const RENTAL_TOPIC_TABS = [];
 
   const DRIVE_TOPIC_TABS = [
     {key: 'route', label: 'Trans-Canada route', sections: ['route_recommendation', 'six_day_route_plan'], shared: ['sights_on_the_way']},
@@ -2598,20 +2570,9 @@ if(__exports != exports)module.exports = exports;return module.exports}));
     scroller.addEventListener('pointercancel', releasePointer);
   }
 
-  const SHIPPING_TOPIC_TABS = [
-    {key: 'timeline', label: 'Shipping timeline', sections: ['working_timeline']},
-    {key: 'plan', label: 'Best fit', sections: ['recommended_plan']},
-    {key: 'quotes', label: 'Options & quotes', sections: ['option_comparison', 'quote_packet_and_contract']},
-    {key: 'protection', label: 'Packing & protection', sections: ['inventory_and_load_plan', 'insurance_and_prohibited_items']},
-    {key: 'next', label: 'Delivery & timeline', sections: ['access_and_delivery_bridge']},
-  ];
+  const SHIPPING_TOPIC_TABS = [];
 
-  const ICBC_TOPIC_TABS = [
-    {key: 'steps', label: 'Step by step', sections: ['key_numbers', 'step_by_step', 'near_the_apartment']},
-    {key: 'status', label: 'Status', sections: ['switch_status']},
-    {key: 'fees', label: 'Fees', sections: ['fees']},
-    {key: 'next', label: 'Actions', sections: []},
-  ];
+  const ICBC_TOPIC_TABS = [];
 
   function renderTrack(rel) {
     const sec = SECTIONS[rel];
@@ -2758,7 +2719,7 @@ if(__exports != exports)module.exports = exports;return module.exports}));
       }
       return `<div class="track-pane" id="track-${num}-next-pane" role="tabpanel" aria-labelledby="track-${num}-next-tab" data-pane="next" tabindex="0" hidden>
         ${sec.questions ? `<section class="track-followups"><div class="pane-label">Still to verify</div>
-          <div class="prose">${mdBlock(sec.questions)}</div></section>` : '<div class="empty-note">No unresolved school decisions.</div>'}
+          <div class="prose">${mdBlock(sec.questions)}</div></section>` : '<div class="empty-note">Nothing unresolved.</div>'}
       </div>`;
     }).join('');
 
@@ -2996,7 +2957,7 @@ if(__exports != exports)module.exports = exports;return module.exports}));
       <div class="filter-chips" aria-label="Task filters">${CHIPS.map(c => `<button class="chip ${active.has(c.key) ? 'active' : ''}"
         data-key="${c.key}" aria-pressed="${active.has(c.key)}">${c.label}</button>`).join('')}</div>
       <label class="field-label" for="taskSearch">Search by task, track, or note</label>
-      <input class="search-input" id="taskSearch" type="search" placeholder="For example: school, ferry, insurance…">
+      <input class="search-input" id="taskSearch" type="search" placeholder="For example: ferry, fuel, hotel…">
       <div class="phase-head" id="taskcount" role="status" aria-live="polite"></div>
       <div id="tasklistbody"></div>
     `;
@@ -3530,7 +3491,7 @@ function visualCashFlow() {
     <div class="visual-equation">
       <div><span>Target rent</span><strong>${rent[1].innerHTML}</strong><small>Not achieved rent</small></div>
       <span class="visual-operator" aria-label="plus">+</span>
-      <div class="visual-owner"><span>Owner adds</span><strong>${owner[1].innerHTML}</strong><small>Before tax / vacancy / repairs</small></div>
+      <div class="visual-owner"><span>Owner adds</span><strong>${owner[1].innerHTML}</strong><small></small></div>
       <span class="visual-operator" aria-label="equals">=</span>
       <div><span>Monthly bills</span><strong>${costs[1].innerHTML.replace('−', '')}</strong><small>Breakdown below</small></div>
     </div>`);
@@ -4032,8 +3993,7 @@ function visualPlanStatus(table, label = 'Move status') {
   const rows = visualRows(table);
   if (headers.length !== expected.length || headers.some((header, i) => header !== expected[i]) ||
       !rows.length || rows.some(cells => cells.length !== expected.length || cells.some(cell => !cell.textContent.trim()))) return;
-  const icons = {'Winter wheels': '🛞', 'Nanaimo home': '🏢', 'Household shipping': '📦',
-    'Rockland rental': '🏠', 'School': '🏫', 'Cross-country drive': '🚙',
+  const icons = {'Winter wheels': '🛞', 'Cross-country drive': '🚙',
     "Driver's licence": '🪪', 'Inspection': '🔧', 'Plates & insurance': '🚘', 'TD Insurance': '📄', 'Ontario paperwork': '📮'};
   const states = ['recorded', 'next', 'open'];
   const marks = ['✓', '→', '○'];
@@ -4244,10 +4204,10 @@ function applyVisualLayout(id) {
     visualCardTable(visualTableAfter(docEl, 'Pools and schedules'), {
       label: 'Pools and schedules; confirm actual groups and days', className: 'visual-pool-cards', columns: 3
     });
-    const tuition = visualTableAfter(docEl, 'Training fees');
-    tuition?.classList.add('visual-swim-tuition');
-    visualBarTable(tuition, {
-      label: 'Published Riptides tuition · CAD per swimmer/month · extras excluded · bars start at zero'
+    const feeTable = visualTableAfter(docEl, '');
+    feeTable?.classList.add('visual-fee-table');
+    visualBarTable(feeTable, {
+      label: ''
     });
   }
   if (id === 'tracks/04-nanaimo-rental.md') { visualRentComparison(); visualFloorPlans(); }
@@ -4503,7 +4463,7 @@ function visualHikes() {
 
     const heading = docEl.querySelector('h1');
     const title = heading ? heading.textContent.trim() : 'Road to BC';
-    document.title = `${title} · Road to BC`;
+    document.title = `${title} · Rockland → Nanaimo road trip app`;
     viewStatus.textContent = `${title} view loaded`;
     if (heading && options.focus !== false) {
       heading.tabIndex = -1;
