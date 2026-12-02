@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /health/
 
 Sitemap: https://sanjar.dev/sitemap.xml

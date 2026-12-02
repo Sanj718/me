@@ -1,0 +1,389 @@
+{
+ "cat-cow": {
+  "source": "free-exercise-db",
+  "name": "Cat Stretch",
+  "files": [
+   "cat-cow-0.jpg",
+   "cat-cow-1.jpg"
+  ],
+  "instructions": [
+   "Position yourself on the floor on your hands and knees.",
+   "Pull your belly in and round your spine, lower back, shoulders, and neck, letting your head drop.",
+   "Hold for 15 seconds."
+  ]
+ },
+ "hip-circles": {
+  "source": "free-exercise-db",
+  "name": "Hip Circles (prone)",
+  "files": [
+   "hip-circles-0.jpg",
+   "hip-circles-1.jpg"
+  ],
+  "instructions": [
+   "Position yourself on your hands and knees on the ground. Maintaining good posture, raise one bent knee off of the ground. This will be your starting position.",
+   "Keeping the knee in a bent position, rotate the femur in an arc, attempting to make a big circle with your knee.",
+   "Perform this slowly for a number of repetitions, and repeat on the other side."
+  ]
+ },
+ "worlds-greatest": {
+  "source": "free-exercise-db",
+  "name": "World's Greatest Stretch",
+  "files": [
+   "worlds-greatest-0.jpg",
+   "worlds-greatest-1.jpg"
+  ],
+  "instructions": [
+   "This is a three-part stretch. Begin by lunging forward, with your front foot flat on the ground and on the toes of your back foot. With your knees bent, squat down until your knee is almost touching the ground. Keep your torso erect, and hold this position for 10-20 seconds.",
+   "Now, place the arm on the same side as your front leg on the ground, with the elbow next to the foot. Your other hand should be placed on the ground, parallel to your lead leg, to help support you during this portion of the stretch.",
+   "After 10-20 seconds, place your hands on either side of your front foot. Raise the toes of the front foot off of the ground, and straighten your leg. You may need to reposition your rear leg to do so. Hold for 10-20 seconds, and then repeat the entire sequence for the other side."
+  ]
+ },
+ "inchworm": {
+  "source": "free-exercise-db",
+  "name": "Inchworm",
+  "files": [
+   "inchworm-0.jpg",
+   "inchworm-1.jpg"
+  ],
+  "instructions": [
+   "Stand with your feet close together. Keeping your legs straight, stretch down and put your hands on the floor directly in front of you. This will be your starting position.",
+   "Begin by walking your hands forward slowly, alternating your left and your right. As you do so, bend only at the hip, keeping your legs straight.",
+   "Keep going until your body is parallel to the ground in a pushup position.",
+   "Now, keep your hands in place and slowly take short steps with your feet, moving only a few inches at a time.",
+   "Continue walking until your feet are by hour hands, keeping your legs straight as you do so."
+  ]
+ },
+ "goblet-squat": {
+  "source": "free-exercise-db",
+  "name": "Goblet Squat",
+  "files": [
+   "goblet-squat-0.jpg",
+   "goblet-squat-1.jpg"
+  ],
+  "instructions": [
+   "Stand holding a light kettlebell by the horns close to your chest. This will be your starting position.",
+   "Squat down between your legs until your hamstrings are on your calves. Keep your chest and head up and your back straight.",
+   "At the bottom position, pause and use your elbows to push your knees out. Return to the starting position, and repeat for 10-20 repetitions."
+  ]
+ },
+ "couch-stretch": {
+  "source": "free-exercise-db",
+  "name": "Kneeling Hip Flexor",
+  "files": [
+   "couch-stretch-0.jpg",
+   "couch-stretch-1.jpg"
+  ],
+  "instructions": [
+   "Kneel on a mat and bring your right knee up so the bottom of your foot is on the floor and extend your left leg out behind you so the top of your foot is on the floor.",
+   "Shift your weight forward until you feel a stretch in your hip. Hold for 15 seconds, then repeat for your other side."
+  ]
+ },
+ "adductor-rockback": {
+  "source": "free-exercise-db",
+  "name": "Adductor/Groin",
+  "files": [
+   "adductor-rockback-0.jpg",
+   "adductor-rockback-1.jpg"
+  ],
+  "instructions": [
+   "Lie on your back with your feet raised towards the ceiling.",
+   "Have your partner hold your feet or ankles. Abduct your legs as far as you can. This will be your starting position.",
+   "Attempt to squeeze your legs together for 10 or more seconds, while your partner prevents you from doing so.",
+   "Now, relax the muscles in your legs as your partner pushes your feet apart, stretching as far as is comfortable for you. Be sure to let your partner know when the stretch is adequate to prevent overstretching or injury."
+  ]
+ },
+ "dead-bug": {
+  "source": "free-exercise-db",
+  "name": "Dead Bug",
+  "files": [
+   "dead-bug-0.jpg",
+   "dead-bug-1.jpg"
+  ],
+  "instructions": [
+   "Begin lying on your back with your hands extended above you toward the ceiling.",
+   "Bring your feet, knees, and hips up to 90 degrees.",
+   "Exhale hard to bring your ribcage down and flatten your back onto the floor, rotating your pelvis up and squeezing your glutes. Hold this position throughout the movement. This will be your starting position.",
+   "Initiate the exercise by extending one leg, straightening the knee and hip to bring the leg just above the ground.",
+   "Maintain the position of your lumbar and pelvis as you perform the movement, as your back is going to want to arch.",
+   "Stay tight and return the working leg to the starting position.",
+   "Repeat on the opposite side, alternating until the set is complete."
+  ]
+ },
+ "glute-bridge-march": {
+  "source": "free-exercise-db",
+  "name": "Single Leg Glute Bridge",
+  "files": [
+   "glute-bridge-march-0.jpg",
+   "glute-bridge-march-1.jpg"
+  ],
+  "instructions": [
+   "Lay on the floor with your feet flat and knees bent.",
+   "Raise one leg off of the ground, pulling the knee to your chest. This will be your starting position.",
+   "Execute the movement by driving through the heel, extending your hip upward and raising your glutes off of the ground.",
+   "Extend as far as possible, pause and then return to the starting position."
+  ]
+ },
+ "plank": {
+  "source": "free-exercise-db",
+  "name": "Plank",
+  "files": [
+   "plank-0.jpg",
+   "plank-1.jpg"
+  ],
+  "instructions": [
+   "Get into a prone position on the floor, supporting your weight on your toes and your forearms. Your arms are bent and directly below the shoulder.",
+   "Keep your body straight at all times, and hold this position as long as possible. To increase difficulty, an arm or leg can be raised."
+  ]
+ },
+ "suitcase-carry": {
+  "source": "free-exercise-db",
+  "name": "Farmer's Walk",
+  "files": [
+   "suitcase-carry-0.jpg",
+   "suitcase-carry-1.jpg"
+  ],
+  "instructions": [
+   "There are various implements that can be used for the farmers walk. These can also be performed with heavy dumbbells or short bars if these implements aren't available. Begin by standing between the implements.",
+   "After gripping the handles, lift them up by driving through your heels, keeping your back straight and your head up.",
+   "Walk taking short, quick steps, and don't forget to breathe. Move for a given distance, typically 50-100 feet, as fast as possible."
+  ]
+ },
+ "farmer-carry": {
+  "source": "free-exercise-db",
+  "name": "Farmer's Walk",
+  "files": [
+   "farmer-carry-0.jpg",
+   "farmer-carry-1.jpg"
+  ],
+  "instructions": [
+   "There are various implements that can be used for the farmers walk. These can also be performed with heavy dumbbells or short bars if these implements aren't available. Begin by standing between the implements.",
+   "After gripping the handles, lift them up by driving through your heels, keeping your back straight and your head up.",
+   "Walk taking short, quick steps, and don't forget to breathe. Move for a given distance, typically 50-100 feet, as fast as possible."
+  ]
+ },
+ "childs-pose": {
+  "source": "free-exercise-db",
+  "name": "Child's Pose",
+  "files": [
+   "childs-pose-0.jpg",
+   "childs-pose-1.jpg"
+  ],
+  "instructions": [
+   "Get on your hands and knees, walk your hands in front of you.",
+   "Lower your buttocks down to sit on your heels. Let your arms drag along the floor as you sit back to stretch your entire spine.",
+   "Once you settle onto your heels, bring your hands next to your feet and relax. \"breathe\" into your back. Rest your forehead on the floor. Avoid this position if you have knee problems."
+  ]
+ },
+ "hip-flexor-stretch": {
+  "source": "free-exercise-db",
+  "name": "Standing Hip Flexors",
+  "files": [
+   "hip-flexor-stretch-0.jpg",
+   "hip-flexor-stretch-1.jpg"
+  ],
+  "instructions": [
+   "Stand up straight with the spine vertical, the left foot slightly in front of the right.",
+   "Bend both knees and lift the back heel off the floor as you press the right hip forward. You can't get a thorough, deep stretch in this position, however, because it's hard to relax the hip flexor and stand on it at the same time. Switch sides."
+  ]
+ },
+ "arm-circles": {
+  "source": "free-exercise-db",
+  "name": "Arm Circles",
+  "files": [
+   "arm-circles-0.jpg",
+   "arm-circles-1.jpg"
+  ],
+  "instructions": [
+   "Stand up and extend your arms straight out by the sides. The arms should be parallel to the floor and perpendicular (90-degree angle) to your torso. This will be your starting position.",
+   "Slowly start to make circles of about 1 foot in diameter with each outstretched arm. Breathe normally as you perform the movement.",
+   "Continue the circular motion of the outstretched arms for about ten seconds. Then reverse the movement, going the opposite direction."
+  ]
+ },
+ "rdl": {
+  "source": "free-exercise-db",
+  "name": "Stiff-Legged Dumbbell Deadlift",
+  "files": [
+   "rdl-0.jpg",
+   "rdl-1.jpg"
+  ],
+  "instructions": [
+   "Grasp a couple of dumbbells holding them by your side at arm's length.",
+   "Stand with your torso straight and your legs spaced using a shoulder width or narrower stance. The knees should be slightly bent. This is your starting position.",
+   "Keeping the knees stationary, lower the dumbbells to over the top of your feet by bending at the waist while keeping your back straight. Keep moving forward as if you were going to pick something from the floor until you feel a stretch on the hamstrings. Exhale as you perform this movement",
+   "Start bringing your torso up straight again by extending your hips and waist until you are back at the starting position. Inhale as you perform this movement.",
+   "Repeat for the recommended amount of repetitions."
+  ]
+ },
+ "db-bench": {
+  "source": "free-exercise-db",
+  "name": "Dumbbell Bench Press",
+  "files": [
+   "db-bench-0.jpg",
+   "db-bench-1.jpg"
+  ],
+  "instructions": [
+   "Lie down on a flat bench with a dumbbell in each hand resting on top of your thighs. The palms of your hands will be facing each other.",
+   "Then, using your thighs to help raise the dumbbells up, lift the dumbbells one at a time so that you can hold them in front of you at shoulder width.",
+   "Once at shoulder width, rotate your wrists forward so that the palms of your hands are facing away from you. The dumbbells should be just to the sides of your chest, with your upper arm and forearm creating a 90 degree angle. Be sure to maintain full control of the dumbbells at all times. This will be your starting position.",
+   "Then, as you breathe out, use your chest to push the dumbbells up. Lock your arms at the top of the lift and squeeze your chest, hold for a second and then begin coming down slowly. Tip: Ideally, lowering the weight should take about twice as long as raising it.",
+   "Repeat the movement for the prescribed amount of repetitions of your training program."
+  ]
+ },
+ "chest-supported-row": {
+  "source": "free-exercise-db",
+  "name": "Dumbbell Incline Row",
+  "files": [
+   "chest-supported-row-0.jpg",
+   "chest-supported-row-1.jpg"
+  ],
+  "instructions": [
+   "Using a neutral grip, lean into an incline bench.",
+   "Take a dumbbell in each hand with a neutral grip, beginning with the arms straight. This will be your starting position.",
+   "Retract the shoulder blades and flex the elbows to row the dumbbells to your side.",
+   "Pause at the top of the motion, and then return to the starting position."
+  ]
+ },
+ "bulgarian": {
+  "source": "free-exercise-db",
+  "name": "Smith Single-Leg Split Squat",
+  "files": [
+   "bulgarian-0.jpg",
+   "bulgarian-1.jpg"
+  ],
+  "instructions": [
+   "To begin, place a flat bench 2-3 feet behind the smith machine. Then, set the bar on the height that best matches your height. Once the correct height is chosen and the bar is loaded, step under the bar and place the back of your shoulders (slightly below the neck) across it.",
+   "Hold on to the bar using both arms at each side (palms facing forward), unlock it and lift it off the rack by first pushing with your legs and at the same time straightening your torso.",
+   "Position your legs by placing one foot slightly forward under the bar and extending your other leg back and place the top of your foot on the bench. This will be your starting position",
+   "Begin to slowly lower the bar by bending the knee as you maintain a straight posture with the head up. Continue down until the angle between the upper leg and the calf becomes slightly less than 90-degrees (which is the point in which the upper legs are below parallel to the floor). Inhale as you perform this portion of the movement. Tip: If you performed the exercise correctly, the front of the knee should make an imaginary straight line with the toes that is perpendicular to the front. If your knee is past that imaginary line (if it is past your toes) then you are placing undue stress on the knee and the exercise has been performed incorrectly.",
+   "Begin to raise the bar as you exhale by pushing the floor with the heel of your foot mainly as you straighten your leg again and go back to the starting position.",
+   "Repeat for the recommended amount of repetitions.",
+   "Switch legs and repeat the movement."
+  ]
+ },
+ "half-kneeling-press": {
+  "source": "free-exercise-db",
+  "name": "Dumbbell One-Arm Shoulder Press",
+  "files": [
+   "half-kneeling-press-0.jpg",
+   "half-kneeling-press-1.jpg"
+  ],
+  "instructions": [
+   "Grab a dumbbell and either sit on a military press bench or a utility bench that has a back support on it as you place the dumbbells upright on top of your thighs or stand up straight.",
+   "Clean the dumbbell up to bring it to shoulder height. The other hand can be kept fully extended to the side, by the waist or grabbing a fixed surface.",
+   "Rotate the wrist so that the palm of your hand is facing forward. This is your starting position.",
+   "As you exhale, push the dumbbell up until your arm is fully extended.",
+   "After a second pause, slowly come down back to the starting position as you inhale.",
+   "Repeat for the recommended amount of repetitions and then switch arms."
+  ]
+ },
+ "pallof": {
+  "source": "free-exercise-db",
+  "name": "Pallof Press",
+  "files": [
+   "pallof-0.jpg",
+   "pallof-1.jpg"
+  ],
+  "instructions": [
+   "Connect a standard handle to a tower, and\u2014if possible\u2014position the cable to shoulder height. If not, a low pulley will suffice.",
+   "With your side to the cable, grab the handle with both hands and step away from the tower. You should be approximately arm's length away from the pulley, with the tension of the weight on the cable.",
+   "With your feet positioned hip-width apart and knees slightly bent, hold the cable to the middle of your chest. This will be your starting position.",
+   "Press the cable away from your chest, fully extending both arms. You core should be tight and engaged.",
+   "Hold the repetition for several seconds before returning to the starting position.",
+   "At the conclusion of the set, repeat facing the other direction."
+  ]
+ },
+ "side-plank": {
+  "source": "free-exercise-db",
+  "name": "Side Bridge",
+  "files": [
+   "side-plank-0.jpg",
+   "side-plank-1.jpg"
+  ],
+  "instructions": []
+ },
+ "single-leg-rdl": {
+  "source": "free-exercise-db",
+  "name": "Stiff-Legged Dumbbell Deadlift",
+  "files": [
+   "single-leg-rdl-0.jpg",
+   "single-leg-rdl-1.jpg"
+  ],
+  "instructions": [
+   "Grasp a couple of dumbbells holding them by your side at arm's length.",
+   "Stand with your torso straight and your legs spaced using a shoulder width or narrower stance. The knees should be slightly bent. This is your starting position.",
+   "Keeping the knees stationary, lower the dumbbells to over the top of your feet by bending at the waist while keeping your back straight. Keep moving forward as if you were going to pick something from the floor until you feel a stretch on the hamstrings. Exhale as you perform this movement",
+   "Start bringing your torso up straight again by extending your hips and waist until you are back at the starting position. Inhale as you perform this movement.",
+   "Repeat for the recommended amount of repetitions."
+  ]
+ },
+ "one-arm-row": {
+  "source": "free-exercise-db",
+  "name": "One-Arm Dumbbell Row",
+  "files": [
+   "one-arm-row-0.jpg",
+   "one-arm-row-1.jpg"
+  ],
+  "instructions": [
+   "Choose a flat bench and place a dumbbell on each side of it.",
+   "Place the right leg on top of the end of the bench, bend your torso forward from the waist until your upper body is parallel to the floor, and place your right hand on the other end of the bench for support.",
+   "Use the left hand to pick up the dumbbell on the floor and hold the weight while keeping your lower back straight. The palm of the hand should be facing your torso. This will be your starting position.",
+   "Pull the resistance straight up to the side of your chest, keeping your upper arm close to your side and keeping the torso stationary. Breathe out as you perform this step. Tip: Concentrate on squeezing the back muscles once you reach the full contracted position. Also, make sure that the force is performed with the back muscles and not the arms. Finally, the upper torso should remain stationary and only the arms should move. The forearms should do no other work except for holding the dumbbell; therefore do not try to pull the dumbbell up using the forearms.",
+   "Lower the resistance straight down to the starting position. Breathe in as you perform this step.",
+   "Repeat the movement for the specified amount of repetitions.",
+   "Switch sides and repeat again with the other arm."
+  ]
+ },
+ "hamstring-floss": {
+  "source": "free-exercise-db",
+  "name": "Lying Hamstring",
+  "files": [
+   "hamstring-floss-0.jpg",
+   "hamstring-floss-1.jpg"
+  ],
+  "instructions": [
+   "Lie on your back with your legs extended. Your partner should be kneeling beside you. Raise one leg up towards the ceiling and have your partner hold the ankle. Your partner can use their shoulder to brace your leg if necessary. This will be your starting position.",
+   "With your partner holding your leg in place, attempt to flex the knee, contracting the hamstrings for 10-20 seconds.",
+   "Then relax your leg, allowing your partner to gently push the leg towards your head. Be sure to inform your helper when the stretch is adequate to prevent injury or overstretching. Switch sides once complete."
+  ]
+ },
+ "shoulder-cars": {
+  "source": "free-exercise-db",
+  "name": "Arm Circles",
+  "files": [
+   "shoulder-cars-0.jpg",
+   "shoulder-cars-1.jpg"
+  ],
+  "instructions": [
+   "Stand up and extend your arms straight out by the sides. The arms should be parallel to the floor and perpendicular (90-degree angle) to your torso. This will be your starting position.",
+   "Slowly start to make circles of about 1 foot in diameter with each outstretched arm. Breathe normally as you perform the movement.",
+   "Continue the circular motion of the outstretched arms for about ten seconds. Then reverse the movement, going the opposite direction."
+  ]
+ },
+ "superman": {
+  "source": "free-exercise-db",
+  "name": "Superman",
+  "files": [
+   "superman-0.jpg",
+   "superman-1.jpg"
+  ],
+  "instructions": [
+   "To begin, lie straight and face down on the floor or exercise mat. Your arms should be fully extended in front of you. This is the starting position.",
+   "Simultaneously raise your arms, legs, and chest off of the floor and hold this contraction for 2 seconds. Tip: Squeeze your lower back to get the best results from this exercise. Remember to exhale during this movement. Note: When holding the contracted position, you should look like superman when he is flying.",
+   "Slowly begin to lower your arms, legs and chest back down to the starting position while inhaling.",
+   "Repeat for the recommended amount of repetitions prescribed in your program."
+  ]
+ },
+ "bodyweight-squat": {
+  "source": "free-exercise-db",
+  "name": "Bodyweight Squat",
+  "files": [
+   "bodyweight-squat-0.jpg",
+   "bodyweight-squat-1.jpg"
+  ],
+  "instructions": [
+   "Stand with your feet shoulder width apart. You can place your hands behind your head. This will be your starting position.",
+   "Begin the movement by flexing your knees and hips, sitting back with your hips.",
+   "Continue down to full depth if you are able,and quickly reverse the motion until you return to the starting position. As you squat, keep your head and chest up and push your knees out."
+  ]
+ }
+}
