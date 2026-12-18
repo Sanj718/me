@@ -310,7 +310,7 @@
           <div><b class="v-fps">…</b><span>frames a second</span></div>
         </div>
         <p class="note">Live, from this device.</p>
-        <p><span class="w-dbl">Double-click</span> a bird to fly beside it. Time slows to a quarter and the camera blurs what is
+        <p><span class="w-dbl">Double-click</span> a bird to fly beside it. Time slows to about a seventh and the camera blurs what is
           in front and behind, like a lens, so you can watch its wings. Drag to look around, <span class="w-zoom">scroll</span> to zoom.</p>
         <p>This first part is the idea, in plain words. The second part, <b>For developers</b>, is how it is built, with the
           real numbers from the code.</p>
@@ -689,7 +689,7 @@ row = texelFetch(uRec, ivec2(i &amp; 2047, i &gt;&gt; 11), 0);   <i>// 4 texels 
 
       <section id="s-lens">
         <h4>Slow motion and lens</h4>
-        <p>Up close, time slows: from full speed at 14 units down to a quarter at 2.6, on a smoothstep in log distance, and
+        <p>Up close, time slows: from full speed at 14 units down to about a seventh (0.15) at 2.6, on a smoothstep in log distance, and
           eased so it never changes with a jolt. Only the birds slow down. The camera and your input keep full speed.</p>
         <p>The followed bird is sharp and the rest goes soft, like a real lens:</p>
         <ul class="pts">
@@ -715,7 +715,7 @@ row = texelFetch(uRec, ivec2(i &amp; 2047, i &gt;&gt; 11), 0);   <i>// 4 texels 
           <li><a href="#clash">#clash</a><span>the flock splits in two, and the halves fly through each other</span></li>
           <li><a href="#wire">#wire</a><span>start in Wireframe</span></li>
           <li><a href="#tier=3">#tier=3</a><span>every bird as an outline (1: feathers, 2: flight feathers)</span></li>
-          <li><a href="#slowmo=1">#slowmo=1</a><span>no slow motion up close (#slowmo=.1 for slower)</span></li>
+          <li><a href="#slowmo=1">#slowmo=1</a><span>no slow motion up close (#slowmo=.08 for slower)</span></li>
           <li><a href="#blur=0">#blur=0</a><span>no lens blur</span></li>
           <li><a href="#parts=1">#parts=1</a><span>one worker only: compare the step time</span></li>
           <li><a href="#refresh=1">#refresh=1</a><span>look for neighbours every step, not every 3rd</span></li>
@@ -1404,8 +1404,8 @@ function FLOCK(o, post) {
     if (n) {
       cost += (ms / n - cost) * .1;
       // in slow motion the flock's time runs slower than the clock on the wall, so a step has that much longer to be
-      // worked out: a step that's too slow at full speed is fine at a quarter (and the close-up stays smooth)
-      const room = 1 / Math.max(.2, pace), h = STEPS[H] * 1000 * room;
+      // worked out: a step that's too slow at full speed is fine in slow motion (and the close-up stays smooth)
+      const room = 1 / Math.max(.1, pace), h = STEPS[H] * 1000 * room;
       // a longer step only when a sixtieth truly can't be kept up: past about a fiftieth of a second the flock's quick
       // turns start to ring from step to step, and the birds' paths shake
       if (cost > h * .9 && H < STEPS.length - 1) H++;
@@ -2032,7 +2032,7 @@ hero.box.visible = false;
 const focus = { i: -1, last: -1, blend: 0, head: 0, blur: arg('blur', 1) > 0 };
 const TAU = Math.PI * 2, wrap = a => a - Math.round(a / TAU) * TAU;
 const FOLLOW_FAR = 2.6, LOCK_FAR = 3.5, UNLOCK_FAR = 7;
-const SLOWMO = Math.min(1, Math.max(.05, arg('slowmo', .25)));   // how slow time runs right up close, see paceFor
+const SLOWMO = Math.min(1, Math.max(.05, arg('slowmo', .15)));   // how slow time runs right up close, see paceFor
 function follow(i) {
   if (i < 0) return;
   focus.i = focus.last = i;
@@ -2523,7 +2523,7 @@ function aimChaser(now) {
   chaser.r = Math.min(30, Math.max(3, SCARE_PX * perPx));
 }
 
-// Up close, time slows, down to SLOWMO a wingspan or two from a bird (#slowmo=.25; #slowmo=1 : never). A wing beats
+// Up close, time slows, down to SLOWMO a wingspan or two from a bird (#slowmo=.15; #slowmo=1 : never). A wing beats
 // 11.5 times a second: seen that close, at 60 frames a second, it jumps a fifth of a beat from one frame to the next
 // and flickers. Slowed, it sweeps. The camera, the mouse and the buttons keep to real time; only the birds slow.
 let pace = 1;
@@ -2536,7 +2536,7 @@ function paceFor(far) {
 let last = performance.now(), fps = 60;
 // #debug (or three quick taps on the top-left hint): a readout of what this device is doing, for fixing things on a
 // real phone. Shows the build, frame rate, how fast the birds' time runs, the camera distance and the pixel ratio.
-const BUILD = '2026-12-17c';
+const BUILD = '2026-12-17d';
 let dbg = /debug/.test(location.hash), dbgEl = null, dbgAt = 0, dbgTaps = [];
 function dbgShow(now) {
   if (now - dbgAt < 250) return; dbgAt = now;
