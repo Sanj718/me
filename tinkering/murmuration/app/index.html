@@ -259,8 +259,8 @@
   <button data-shape="wave" aria-pressed="false" aria-label="Wave" data-tip="Wave" title="A wide, thin sheet with ripples running out from the middle"><svg aria-hidden="true"><use href="#i-wave"/></svg><span class="t">Wave</span></button>
 </div>
 <div id="tools" class="bar" role="group" aria-label="Tools">
-  <button id="zin" aria-label="Zoom in" data-tip="Zoom in · hold to fly in close to one bird"><svg aria-hidden="true"><use href="#i-zin"/></svg></button>
-  <button id="zout" aria-label="Zoom out" data-tip="Zoom out"><svg aria-hidden="true"><use href="#i-zout"/></svg></button>
+  <button id="zin" aria-label="Zoom in" data-tip="Zoom in: fly beside one bird"><svg aria-hidden="true"><use href="#i-zin"/></svg></button>
+  <button id="zout" aria-label="Zoom out" data-tip="Zoom out: back to the whole flock"><svg aria-hidden="true"><use href="#i-zout"/></svg></button>
   <button id="about-btn" aria-haspopup="dialog" aria-label="How it works" data-tip="How it works"><svg aria-hidden="true"><use href="#i-info"/></svg></button>
   <button id="wire" aria-pressed="false" aria-label="Wireframe" data-tip="Wireframe: each level of detail in its own colour"><svg aria-hidden="true"><use href="#i-wire"/></svg></button>
 </div>
@@ -1589,7 +1589,7 @@ function flapAll(T, skip) {
 // at the start (bake, in starling.js), so the whole flock flaps on the graphics card.
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });   // drawn into a target of its own, see POST
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.5 : 2));   // a phone's screen is dense: 1.5 looks the same and draws ~45% fewer pixels
 renderer.localClippingEnabled = true;               // the full bird's third eyelid
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
@@ -1840,7 +1840,7 @@ function edgesOf(src) {
   return src.index instanceof Uint32Array ? new Uint32Array(out) : new Uint16Array(out);
 }
 const FORCE = arg('tier', 0);                     // #tier=1 : every bird at one level (1 lite, 2 low, 3 outline), for comparing
-const LITE_MAX = FORCE === 1 ? N : small ? 120 : 320, LOW_MAX = FORCE === 2 ? N : small ? 1500 : 4000;
+const LITE_MAX = FORCE === 1 ? N : small ? 80 : 320, LOW_MAX = FORCE === 2 ? N : small ? 900 : 4000;
 const LITE_PX = arg('lite', 90), LOW_PX = arg('low', 26), HERO_PX = 330;   // wingspan on screen, in device pixels, where each level starts
 const LITE = level(REC.lite, LITE_MAX, featherMaterial()), LOW = level(REC.low, N, featherMaterial()), OUTLINE = level(indexed(REC.far), N, outlineMaterial());
 // In Wireframe: the near birds as the lines of their own triangles; the middle distance as the lines of the
@@ -1940,7 +1940,7 @@ function placeHero(dt) {
 // each pixel takes the copy as soft as its distance asks for. The bird in focus is left out of the soft copies, so
 // it doesn't smear into the background around it.
 const POST = (() => {
-  const shot = new THREE.WebGLRenderTarget(1, 1, { samples: 4, depthTexture: new THREE.DepthTexture(1, 1) });
+  const shot = new THREE.WebGLRenderTarget(1, 1, { samples: small ? 2 : 4, depthTexture: new THREE.DepthTexture(1, 1) });
   shot.texture.colorSpace = THREE.SRGBColorSpace;   // stored as screen colour, mixed as light
   const soft = [1, 2, 3, 4].map(() => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false }));
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
@@ -2085,17 +2085,12 @@ const view = { turn: arg('turn', -.85), tilt: arg('tilt', .13), far: arg('far', 
 const target = new THREE.Vector3(0, 15, 0), look = new THREE.Vector3();
 const zoomBy = f => { goal.far = Math.min(FAR, Math.max(nearest(), goal.far * f)); };
 
-// the zoom buttons: a click is one step (the same as the + and − keys); holding one keeps zooming, so holding
-// zoom in flies all the way in until the camera picks up one bird and flies beside it
-for (const [id, f] of [['zin', .6], ['zout', 1 / .6]]) {
-  const b = document.getElementById(id); let held = 0, t0 = 0, raf = 0;
-  const tick = t => { if (!held) return; if (t - t0 > 280) zoomBy(Math.pow(f, 1 / 14)); raf = requestAnimationFrame(tick); };
-  b.addEventListener('pointerdown', e => { if (e.button) return; held = 1; t0 = performance.now(); zoomBy(f); raf = requestAnimationFrame(tick); b.setPointerCapture(e.pointerId); });
-  const stop = () => { held = 0; cancelAnimationFrame(raf); };
-  b.addEventListener('pointerup', stop); b.addEventListener('pointercancel', stop); b.addEventListener('lostpointercapture', stop);
-  b.addEventListener('click', e => { if (e.detail === 0) zoomBy(f); });   // keyboard: Enter / Space
-  b.addEventListener('contextmenu', e => e.preventDefault());
-}
+// the zoom buttons: zoom in flies straight to the bird nearest the middle of the view and rides beside it (pressed
+// again while riding, it goes in closer); zoom out lets go and flies back to the view the page opened on
+const START = { far: view.far, tilt: view.tilt };
+document.getElementById('zin').addEventListener('click', () => { if (focus.i >= 0) zoomBy(.6); else follow(birdAhead()); });
+document.getElementById('zout').addEventListener('click', () => { letGo(); goal.far = START.far; goal.tilt = START.tilt; });
+for (const id of ['zin', 'zout']) document.getElementById(id).addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('wheel', e => { e.preventDefault(); zoomBy(Math.exp((e.ctrlKey ? 8 : 1) * e.deltaY * .0015)); }, { passive: false });
 // #clash : split the flock across the view, so the halves part to the left and right of the screen; step back if both won't fit
 function clashNow() {
@@ -2420,7 +2415,7 @@ function showHint() {
     : focus.i >= 0
     ? (touch ? 'Following one starling' + (SLOWMO < 1 ? ', in slow motion' : '') + ' · drag to fly round it · double-tap the sky or pinch out to let go'
              : 'Following one starling' + (SLOWMO < 1 ? ', in slow motion' : '') + ' · drag to fly round it · Esc, double-click the sky or zoom out to let go')
-    : (touch ? 'Tap the flock to scare it · double-tap a bird to follow it · drag to look around · pinch to zoom'
+    : (touch ? 'Drag through the flock to scare it · double-tap a bird to follow it · drag the sky to look around · pinch to zoom'
              : 'Move the mouse through the flock to scare it · double-click a bird to follow it · drag to look around · scroll to zoom');
 }
 showHint();
@@ -2428,19 +2423,36 @@ showHint();
 // the mouse scares the birds while it moves over the flock (not while dragging); a tap does the same on a phone
 const mouse = { x: 0, y: 0, at: -1e9 };
 const aim = (e) => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.at = performance.now(); };
-let downAt = null, lastTap = null;
+let downAt = null, lastTap = null, hawkFinger = null;
+// is there flock under this point? a few birds within 48 px of it on the screen (checks every 4th bird)
+function onFlock(cx, cy) {
+  const e = camera.matrixWorldInverse.elements, th = Math.tan(camera.fov * Math.PI / 360), hh = canvas.clientHeight / 2, hw = canvas.clientWidth / 2;
+  const px = (cx - hw) / hh, py = (hh - cy) / hh, r = 48 / hh; let n = 0;
+  for (let i = 0; i < N; i += 4) {
+    const k = i * 3, x = pos[k], y = pos[k + 1], z = pos[k + 2];
+    const d = -(e[2] * x + e[6] * y + e[10] * z + e[14]); if (d < .5) continue;
+    const ox = (e[0] * x + e[4] * y + e[8] * z + e[12]) / (d * th) - px, oy = (e[1] * x + e[5] * y + e[9] * z + e[13]) / (d * th) - py;
+    if (ox * ox + oy * oy < r * r && ++n >= 3) return true;
+  }
+  return false;
+}
 
 const fingers = new Map(); let spread = 0;
 canvas.addEventListener('pointerdown', e => {
   canvas.setPointerCapture(e.pointerId); fingers.set(e.pointerId, [e.clientX, e.clientY]); spread = 0;
   downAt = { x: e.clientX, y: e.clientY, t: performance.now() };
   mouse.at = -1e9;                                   // grabbing the view puts the hawk away
+  // on a touch screen there is no hover: a finger put down on the flock is the hawk while it drags
+  hawkFinger = e.pointerType !== 'mouse' && fingers.size === 1 && onFlock(e.clientX, e.clientY) ? e.pointerId : null;
+  if (hawkFinger !== null) aim(e);
 });
 canvas.addEventListener('pointerleave', () => { if (!fingers.size) mouse.at = -1e9; });
 canvas.addEventListener('pointermove', e => {
   const was = fingers.get(e.pointerId);
   if (!was) { if (e.pointerType === 'mouse') aim(e); return; }
   fingers.set(e.pointerId, [e.clientX, e.clientY]);
+  if (hawkFinger === e.pointerId && fingers.size === 1) { aim(e); return; }
+  if (fingers.size > 1) hawkFinger = null;
   if (fingers.size === 1) {
     goal.turn -= (e.clientX - was[0]) * .005;
     goal.tilt = Math.min(1.35, Math.max(-.7, goal.tilt + (e.clientY - was[1]) * .005));
@@ -2453,6 +2465,7 @@ canvas.addEventListener('pointermove', e => {
 const pickAt = (x, y) => { const i = birdAt(x, y); if (i >= 0) follow(i); else letGo(); };
 const lift = e => {
   fingers.delete(e.pointerId); spread = 0;
+  if (hawkFinger === e.pointerId) { hawkFinger = null; aim(e); }
   // a quick tap without dragging: scare the birds there; two quick taps: follow the bird there
   if (downAt && e.type === 'pointerup' && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 8 && performance.now() - downAt.t < 350) {
     aim(e);
@@ -2498,7 +2511,7 @@ if (sim.ready) begin(); else sim.onReady = begin;
 const ray = new THREE.Vector3();
 function aimChaser(now) {
   const quiet = (now - mouse.at) / 1000;
-  chaser.on = fingers.size ? 0 : quiet < .25 ? 1 : Math.max(0, 1 - (quiet - .25));
+  chaser.on = fingers.size && hawkFinger === null ? 0 : quiet < .25 ? 1 : Math.max(0, 1 - (quiet - .25));
   if (!chaser.on) return;
   ray.set(mouse.x / canvas.clientWidth * 2 - 1, 1 - mouse.y / canvas.clientHeight * 2, .5).unproject(camera).sub(camera.position).normalize();
   chaser.ox = camera.position.x; chaser.oy = camera.position.y; chaser.oz = camera.position.z;
@@ -2523,7 +2536,7 @@ const paced = framePacer();             // in starling.js: frame times in whole 
 // Sharpness follows speed. A big, sharp screen (a retina laptop full screen is 2880 x 1800) can cost the GPU more than
 // a frame's time; then the scene is drawn at a lower pixel ratio, a quarter step at a time, down to 1. Judged on 1.5 s
 // of frames once things have settled, and never back up while the window stays the same size, so it can't see-saw.
-const PR_MAX = Math.min(devicePixelRatio, 2);
+const PR_MAX = Math.min(devicePixelRatio, small ? 1.5 : 2);
 const sharp = { n: 0, sum: 0, skip: 90 };
 function sharpness(gap) {
   if (gap > 100) return;                                   // a hidden tab or a hiccup, not a slow GPU
