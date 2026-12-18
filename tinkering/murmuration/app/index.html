@@ -2536,7 +2536,7 @@ function paceFor(far) {
 let last = performance.now(), fps = 60;
 // #debug (or three quick taps on the top-left hint): a readout of what this device is doing, for fixing things on a
 // real phone. Shows the build, frame rate, how fast the birds' time runs, the camera distance and the pixel ratio.
-const BUILD = '2026-12-17d';
+const BUILD = '2026-12-17e';
 let dbg = /debug/.test(location.hash), dbgEl = null, dbgAt = 0, dbgTaps = [];
 function dbgShow(now) {
   if (now - dbgAt < 250) return; dbgAt = now;
@@ -2545,12 +2545,15 @@ function dbgShow(now) {
 }
 addEventListener('pointerdown', e => { if (e.clientY > 60 || e.clientX > 260) return; const t = performance.now(); dbgTaps = dbgTaps.filter(x => t - x < 700); dbgTaps.push(t); if (dbgTaps.length >= 3) { dbg = !dbg; dbgTaps = []; if (!dbg && dbgEl) { dbgEl.remove(); dbgEl = null; } } });
 const paced = framePacer();             // in starling.js: frame times in whole frames of the screen's refresh
-// Sharpness follows speed. A big, sharp screen (a retina laptop full screen is 2880 x 1800) can cost the GPU more than
-// a frame's time; then the scene is drawn at a lower pixel ratio, a quarter step at a time, down to 1. Judged on 1.5 s
-// of frames once things have settled, and never back up while the window stays the same size, so it can't see-saw.
-const PR_MAX = Math.min(devicePixelRatio, small ? 1.5 : 2);
+// Sharpness follows speed, on computers only. A big, sharp screen (a retina laptop full screen is 2880 x 1800) can cost
+// the GPU more than a frame's time; then the scene is drawn at a lower pixel ratio, a quarter step at a time, down to 1.
+// Judged on 1.5 s of frames once things have settled, and never back up while the window stays the same size, so it
+// can't see-saw. Not on phones: there the system often caps the frame rate itself (Low Power Mode runs at 30), which
+// says nothing about the GPU, and a phone keeps a fixed 1.5.
+const PR_MAX = Math.min(devicePixelRatio, small ? 1.5 : 2), ADAPT = !touch;
 const sharp = { n: 0, sum: 0, skip: 90 };
 function sharpness(gap) {
+  if (!ADAPT) return;
   if (gap > 100) return;                                   // a hidden tab or a hiccup, not a slow GPU
   if (sharp.skip > 0) { sharp.skip--; return; }
   sharp.sum += gap; if (++sharp.n < 90) return;
@@ -2564,11 +2567,9 @@ function frame(now) {
   const gap = now - last, real = Math.max(0, Math.min(paced(gap) / 1000, 1 / 30)); last = now;   // the first frame's time can be older than `last`
   if (gap > 0) fps += (1000 / gap - fps) * .05;
   if (!sim.ready) { requestAnimationFrame(frame); return; }
-  if (sim.ready) sharpness(gap);
+  sharpness(gap);
   const t0 = performance.now();
-  // riding beside a bird, time is always slowed, however the camera got there (button, double-tap, pinch); otherwise
-  // it slows by distance as you zoom in
-  pace += ((focus.i >= 0 ? Math.min(paceFor(view.far), SLOWMO + (1 - SLOWMO) * (1 - focus.blend)) : paceFor(view.far)) - pace) * (1 - Math.exp(-real * 3)); window.pace = pace;
+  pace += (paceFor(view.far) - pace) * (1 - Math.exp(-real * 3)); window.pace = pace;
   if (dbg) dbgShow(now);
   WIRE_D.value = view.far;
   const dt = real * pace;                   // the birds' time
