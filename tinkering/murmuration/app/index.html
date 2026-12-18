@@ -1386,7 +1386,7 @@ function FLOCK(o, post) {
   }
 
   // the first worker: the page asks for the flock up to a time, a step at a time
-  let req = null, n = 0, ms = 0, t0 = 0;
+  let req = null, n = 0, ms = 0, t0 = 0, pace = 1;
   const later = [];
   const more = () => clock + STEPS[H] * .5 <= req.go && n < 4;
   function next() {
@@ -1403,11 +1403,13 @@ function FLOCK(o, post) {
     if (clock + STEPS[H] * .5 <= req.go) clock = req.go;          // far behind (the tab was away): let that time go
     if (n) {
       cost += (ms / n - cost) * .1;
-      const h = STEPS[H] * 1000;
+      // in slow motion the flock's time runs slower than the clock on the wall, so a step has that much longer to be
+      // worked out: a step that's too slow at full speed is fine at a quarter (and the close-up stays smooth)
+      const room = 1 / Math.max(.2, pace), h = STEPS[H] * 1000 * room;
       // a longer step only when a sixtieth truly can't be kept up: past about a fiftieth of a second the flock's quick
       // turns start to ring from step to step, and the birds' paths shake
       if (cost > h * .9 && H < STEPS.length - 1) H++;
-      else if (H > 0 && cost < STEPS[H - 1] * 1000 * .75) H--;
+      else if (H > 0 && cost < STEPS[H - 1] * 1000 * room * .75) H--;
     }
     req = null;
     send(n, ms, true);
@@ -1419,7 +1421,7 @@ function FLOCK(o, post) {
     if (m.clash) { startClash(m.clash[0], m.clash[1]); FORM.on = 0; FORM.kind = ''; FORM.g = 0; if (W > 1) tell({ clash: m.clash, clock }); }
     if (m.form) { setForm(m.form, m.turn || 0); if (W > 1) tell({ form: m.form, turn: m.turn, clock }); }
     if (m.go == null) return;
-    Object.assign(chaser, m.chaser);
+    Object.assign(chaser, m.chaser); if (m.pace) pace = m.pace;
     n = 0; ms = 0;
     if (o.solo || o.still) { send(0, 0, true); return; }
     req = m; next();
@@ -1477,7 +1479,7 @@ function sync(dt) {
   if (!sim.waiting && !still && !SOLO && newest.t < clock + sim.H) {
     sim.waiting = true;
     const give = sim.spare.splice(0);
-    sim.send({ go: clock + sim.H, chaser, give }, give.map(b => b.buffer));
+    sim.send({ go: clock + sim.H, chaser, give, pace }, give.map(b => b.buffer));
   }
   // drawn just far enough back that the step after next is nearly always there already (draw needs it): two steps,
   // and for a while a little more after one came late. The lag eases toward that on a spring, so the flock's drawn
@@ -2534,12 +2536,12 @@ function paceFor(far) {
 let last = performance.now(), fps = 60;
 // #debug (or three quick taps on the top-left hint): a readout of what this device is doing, for fixing things on a
 // real phone. Shows the build, frame rate, how fast the birds' time runs, the camera distance and the pixel ratio.
-const BUILD = '2026-12-17b';
+const BUILD = '2026-12-17c';
 let dbg = /debug/.test(location.hash), dbgEl = null, dbgAt = 0, dbgTaps = [];
 function dbgShow(now) {
   if (now - dbgAt < 250) return; dbgAt = now;
   if (!dbgEl) { dbgEl = document.createElement('div'); dbgEl.style.cssText = 'position:fixed;left:12px;top:64px;z-index:50;font:12px/1.5 ui-monospace,Menlo,monospace;color:#fff;background:rgba(0,0,0,.6);padding:8px 10px;border-radius:10px;pointer-events:none;white-space:pre'; document.body.append(dbgEl); }
-  dbgEl.textContent = `build ${BUILD}\nfps ${fps.toFixed(0)}  step ${(sim.ms || 0).toFixed(1)} ms\nbirds ${N}  pixel ratio ${renderer.getPixelRatio()}\ntime speed ${pace.toFixed(2)}  (slow-mo ${SLOWMO})\ncamera ${view.far.toFixed(1)}  following ${focus.i >= 0 ? 'yes' : 'no'}`;
+  dbgEl.textContent = `build ${BUILD}\nfps ${fps.toFixed(0)}  page ${(window.frameMs || 0).toFixed(1)} ms\nstep ${(sim.ms || 0).toFixed(1)} ms every 1/${Math.round(1 / sim.H)} s\nbirds ${N}  pixel ratio ${renderer.getPixelRatio()}\ntime speed ${pace.toFixed(2)}  (slow-mo ${SLOWMO})\ncamera ${view.far.toFixed(1)}  following ${focus.i >= 0 ? 'yes' : 'no'}`;
 }
 addEventListener('pointerdown', e => { if (e.clientY > 60 || e.clientX > 260) return; const t = performance.now(); dbgTaps = dbgTaps.filter(x => t - x < 700); dbgTaps.push(t); if (dbgTaps.length >= 3) { dbg = !dbg; dbgTaps = []; if (!dbg && dbgEl) { dbgEl.remove(); dbgEl = null; } } });
 const paced = framePacer();             // in starling.js: frame times in whole frames of the screen's refresh
