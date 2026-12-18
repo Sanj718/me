@@ -1728,6 +1728,10 @@ function featherMaterial() {
       varying vec3 vN, vV, vTint; varying vec2 vUv; varying vec4 vLook; varying float vFar, vFade;
       void main() {
         if (uWire > .5) { gl_FragColor = vec4(uWireC, vFade * wireFade(vFar, uWireD)); return; }
+        // a bird near the camera fades by leaving out a share of its pixels, in a fine noise the lens blur smooths
+        // over. Not by alpha: that relies on alpha-to-coverage, which some phones (Chrome on iPhone) quietly don't
+        // do, and there a faded bird was drawn solid, wings filling the screen.
+        if (vFade < 1. && vFade <= fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))))) discard;
         // every picture is read, then one chosen: a read inside a branch would lose its mip level
         vec4 top = texture2D(uMap, vUv), under = texture2D(uUnder, vUv), body = texture2D(uBody, vUv), web = texture2D(uWeb, vUv);
         float src = vLook.x;
@@ -1756,7 +1760,7 @@ function featherMaterial() {
         float behind = step(nl * nv, 0.), toSun = pow(max(dot(-V, uSun), 0.), 2.);
         col += uSunC * (alb * .9 + .002) * toSun * behind * vLook.z;
         col = mix(col, vec3(.147, .089, .12), clamp(vFar / 1600., 0., .45));      // haze
-        gl_FragColor = vec4(col, clamp(a, 0., 1.) * vFade);
+        gl_FragColor = vec4(col, clamp(a, 0., 1.));
       }`,
   });
   m.alphaToCoverage = true;
@@ -1953,7 +1957,7 @@ const POST = (() => {
   const soft = [1, 2, 3, 4].map(() => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false }));
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
   quad.frustumCulled = false;
-  const U = { uNear: { value: camera.near }, uFar: { value: camera.far }, uFocus: { value: 3 }, uRange: { value: SPAN * .55 }, uMax: { value: 16 }, uAmount: { value: 0 } };
+  const U = { uNear: { value: camera.near }, uFar: { value: camera.far }, uFocus: { value: 3 }, uRange: { value: SPAN * 1.2 }, uMax: { value: 16 }, uAmount: { value: 0 } };
   const VS = 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
   // how soft a pixel is: in pixels, by how far it is from the bird in focus, past the bird's own depth
   const COC = `uniform sampler2D tDepth; uniform float uNear, uFar, uFocus, uRange, uMax, uAmount;
@@ -2011,7 +2015,7 @@ const POST = (() => {
       soft.forEach((t, k) => t.setSize(Math.max(1, Math.ceil(w / 2 ** (k + 1))), Math.max(1, Math.ceil(h / 2 ** (k + 1)))));
       first.uniforms.uPx.value.set(1 / w, 1 / h);
       for (const k of [2, 3, 4]) show.uniforms['uL' + k].value.set(1 / soft[k - 1].width, 1 / soft[k - 1].height);
-      U.uMax.value = h * .016;
+      U.uMax.value = h * .009;
     },
     render() {
       renderer.setRenderTarget(shot); renderer.render(scene, camera);
