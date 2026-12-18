@@ -1685,12 +1685,17 @@ const PLAY = `
     r = r0 * c - u0 * s; u = u0 * c + r0 * s;
   }
 `;
-const WIRE_D = { value: 100 };     // in Wireframe, lines fade past this distance (the one you look at), so near reads over far
+const WIRE_D = { value: 100 };
+// birds near the camera fade out: invisible closer than x, fully drawn from y (in units from the camera). A bird at the
+// lens would fill the view. Following one bird, the camera sits a couple of wingspans back and the birds that cross
+// between it and that bird fade too (set in the frame loop).
+const NEAR_FADE = { value: new THREE.Vector2(.55, 1.4) };     // in Wireframe, lines fade past this distance (the one you look at), so near reads over far
 const WIRE_FADE = 'float wireFade(float z, float d) { float x = max(0., z - d) / (.5 * d + 3.); return 1. / (1. + x * x); }\n';
 const UNIFORMS = () => ({
   uRec: { value: recTex }, uP: { value: REC.P }, uStride: { value: REC.stride }, uParts: { value: REC.parts }, uCm: { value: CM },
   uSun: { value: SUN }, uSunC: { value: SUN_COLOR.clone().multiplyScalar(SUN_I) },
   uWire: { value: 0 }, uWireC: { value: new THREE.Color() }, uWireD: WIRE_D,   // drawn as a wireframe, in this colour
+  uNearFade: NEAR_FADE,
 });
 
 // lite and low: feathers in the studio's own pictures, lit much like the studio bird
@@ -1700,12 +1705,12 @@ function featherMaterial() {
     uniforms: { ...UNIFORMS(), uMap: { value: atlasMap }, uUnder: { value: atlasUnder }, uBody: { value: REC.bodyMap }, uWeb: { value: REC.webMap },
       uSheet: { value: new THREE.Vector2(REC.atlas.map.width, REC.atlas.map.height) } },
     vertexShader: PLAY + `
-      attribute vec3 bendP, bendN, tint; attribute vec4 look;
+      attribute vec3 bendP, bendN, tint; attribute vec4 look; uniform vec2 uNearFade;
       varying vec3 vN, vV, vTint; varying vec2 vUv; varying vec4 vLook; varying float vFar, vFade;
       void main() {
         moments();
         // a bird that comes right up to the camera fades away, so it never fills the view
-        vFade = smoothstep(.55, 1.4, -(viewMatrix * vec4(iPos, 1.)).z);
+        vFade = smoothstep(uNearFade.x, uNearFade.y, -(viewMatrix * vec4(iPos, 1.)).z);
         vec3 p, n; int id = int(part);
         if (id >= 0) {
           vec4 r0, r1, r2; float b; stiff(id, r0, r1, r2, b);
@@ -1943,7 +1948,7 @@ function placeHero(dt) {
 // each pixel takes the copy as soft as its distance asks for. The bird in focus is left out of the soft copies, so
 // it doesn't smear into the background around it.
 const POST = (() => {
-  const shot = new THREE.WebGLRenderTarget(1, 1, { samples: small ? 2 : 4, depthTexture: new THREE.DepthTexture(1, 1) });
+  const shot = new THREE.WebGLRenderTarget(1, 1, { samples: 4, depthTexture: new THREE.DepthTexture(1, 1) });
   shot.texture.colorSpace = THREE.SRGBColorSpace;   // stored as screen colour, mixed as light
   const soft = [1, 2, 3, 4].map(() => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false }));
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
@@ -2598,6 +2603,9 @@ function frame(now) {
   camera.lookAt(look); camera.updateMatrixWorld();
   sky.position.copy(camera.position);
 
+  // following a bird, the birds between the camera and it fade: gone closer than 30% of the way to it, fully drawn
+  // from 80%. Otherwise only the ones right at the lens.
+  { const f = focus.blend; NEAR_FADE.value.set(.55 + (Math.max(.55, .3 * view.far) - .55) * f, 1.4 + (Math.max(1.4, .8 * view.far) - 1.4) * f); }
   measure();
   placeHero(dt);
   pack();
