@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Starling: one bird from the murmuration, by Sanjar Sobirjonov</title>
+<link rel="canonical" href="https://sanjar.dev/tinkering/murmuration/app/bird.html">
+<meta name="description" content="The 3D starling from my murmuration on its own: flap, glide and turn it, slow it down, hold a pose.">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1a1a26; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+  #tools { position: fixed; right: 16px; bottom: 16px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  /* no backdrop-filter on the buttons: blurring the live canvas behind them makes them blink while the mouse moves */
+  .row { display: flex; border-radius: 20px; overflow: hidden; border: 1px solid rgba(255,255,255,.25); }
+  .row button { height: 40px; padding: 0 14px; border: 0; background: rgba(20,20,30,.62); color: rgba(255,255,255,.85);
+                font: 14px/1 system-ui, sans-serif; cursor: pointer; }
+  .row button + button { border-left: 1px solid rgba(255,255,255,.15); }
+  .row button[aria-pressed="true"] { background: rgba(255,255,255,.88); color: #15151f; }
+  #hint { position: fixed; left: 16px; top: 14px; right: 16px; color: rgba(255,255,255,.8);
+          font: 13px/1.4 system-ui, sans-serif; pointer-events: none; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+  #back { position: fixed; left: 16px; bottom: 16px; padding: 0 14px; height: 40px; border-radius: 20px;
+          border: 1px solid rgba(255,255,255,.25); background: rgba(20,20,30,.62); color: #fff; text-decoration: none;
+          font: 14px/40px system-ui, sans-serif; }
+</style>
+  <script defer src="https://cloud.umami.is/script.js" data-website-id="1c290829-7473-46bd-a99a-0d04fad52acc" data-domains="sanjar.dev"></script>
+  </head>
+<body>
+<canvas id="c"></canvas>
+<div id="hint">Drag to turn the bird · scroll or pinch to zoom</div>
+<div id="tools">
+  <div class="row" data-key="fly"><button data-v="flap">Flap</button><button data-v="glide">Glide</button><button data-v="turn">Turn</button></div>
+  <div class="row" data-key="speed"><button data-v="1">Real</button><button data-v="0.1">Slow</button><button data-v="0">Hold</button></div>
+  <div class="row" data-key="light"><button data-v="day">Day</button><button data-v="dusk">Dusk</button></div>
+  <div class="row" data-key="season"><button data-v="winter">Winter</button><button data-v="summer">Summer</button></div>
+</div>
+<a id="back" href="index.html">Flock</a>
+<script src="three.min.js"></script>
+<script src="starling.js"></script>
+<script>
+// The studio: one starling, close up, to turn round and watch. The bird itself is in starling.js, shared with the flock.
+
+const hash = location.hash;
+const arg = (n, d) => { const m = hash.match(new RegExp('[#&]' + n + '=([^&]+)')); return !m ? d : isNaN(+m[1]) ? m[1] : +m[1]; };
+const state = { fly: arg('fly', 'flap'), speed: arg('speed', .1), light: arg('light', 'day'), season: arg('season', 'winter') };
+const HOLD = arg('t', null);              // #t=.3 : hold the wingbeat at this point (0 = wings up)
+
+
+// ---- scene ------------------------------------------------------------------
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, 1, .5, 20000);
+const ANISO = renderer.capabilities.getMaxAnisotropy();
+
+const SKIES = {
+  day:  { sun: [-.45, .62, .62], sunColor: [1, .95, .88], sunI: 2.6, zen: [.10, .22, .52], hor: [.55, .63, .74], glow: [1, .9, .75], exposure: 1.0 },
+  dusk: { sun: [.42, .08, -1], sunColor: [1, .6, .34], sunI: 2.6, zen: [.07, .06, .16], hor: [.95, .45, .24], glow: [1, .62, .32], exposure: 1.2 },
+};
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false,
+  uniforms: { uSun: { value: new THREE.Vector3() }, uZen: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() } },
+  vertexShader: `varying vec3 d; void main(){ d = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.); gl_Position = p.xyww; }`,
+  fragmentShader: `uniform vec3 uSun, uZen, uHor, uGlow; varying vec3 d;
+    void main(){
+      vec3 v = normalize(d);
+      float h = v.y > 0. ? v.y : -v.y * .5;                     // no ground: below the horizon the sky fades into haze
+      vec3 c = mix(uHor, uZen, pow(clamp(h, 0., 1.), .5));
+      float s = max(dot(v, normalize(uSun)), 0.);
+      c += uGlow * (pow(s, 5.) * .35 + pow(s, 60.) * .5 + smoothstep(.9995, .9998, s) * 8.);
+      gl_FragColor = vec4(c, 1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`,
+});
+const sky = new THREE.Mesh(new THREE.SphereGeometry(5000, 48, 24), skyMat);
+sky.renderOrder = -1; sky.frustumCulled = false; scene.add(sky);
+const skyScene = new THREE.Scene(); skyScene.add(new THREE.Mesh(new THREE.SphereGeometry(100, 48, 24), skyMat));
+const pmrem = new THREE.PMREMGenerator(renderer);
+let envRT = null;
+
+const sun = new THREE.DirectionalLight(0xffffff, 2.5);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 160 });
+sun.shadow.bias = -.0004; sun.shadow.normalBias = .03;
+scene.add(sun, sun.target);
+const sunDir = new THREE.Vector3();
+const SHARED = { uSunV: { value: new THREE.Vector3() }, uSunC: { value: new THREE.Color() } };
+
+function setLight(name) {
+  const s = SKIES[name];
+  sunDir.set(...s.sun).normalize();
+  skyMat.uniforms.uSun.value.copy(sunDir);
+  skyMat.uniforms.uZen.value.setRGB(...s.zen); skyMat.uniforms.uHor.value.setRGB(...s.hor); skyMat.uniforms.uGlow.value.setRGB(...s.glow);
+  sun.color.setRGB(...s.sunColor); sun.intensity = s.sunI; sun.position.copy(sunDir).multiplyScalar(80);
+  SHARED.uSunC.value.copy(sun.color).multiplyScalar(s.sunI);
+  renderer.toneMappingExposure = s.exposure;
+  if (envRT) envRT.dispose();
+  envRT = pmrem.fromScene(skyScene, .02, .1, 1000);
+  scene.environment = envRT.texture;
+}
+// ---- the bird ------------------------------------------------------------------
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
+renderer.localClippingEnabled = true;            // the third eyelid is cut off where its edge has reached
+const starling = makeStarling({ state, hold: HOLD, anisotropy: ANISO, sun: SHARED });
+scene.add(starling.bird);
+const { pose, setSeason, FL } = starling;
+
+// ---- looking around -----------------------------------------------------------------------
+const view = { az: arg('az', .85), el: arg('el', .22), dist: arg('dist', 62) }, goal = { ...view };
+const center = new THREE.Vector3(0, .3, -1);
+const fingers = new Map(); let spread = 0;
+canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); fingers.set(e.pointerId, [e.clientX, e.clientY]); spread = 0; });
+canvas.addEventListener('pointermove', e => {
+  const was = fingers.get(e.pointerId); if (!was) return;
+  fingers.set(e.pointerId, [e.clientX, e.clientY]);
+  if (fingers.size === 1) { goal.az -= (e.clientX - was[0]) * .006; goal.el = clamp(goal.el + (e.clientY - was[1]) * .006, -1.45, 1.45); }
+  else if (fingers.size === 2) {
+    const [a, b] = [...fingers.values()], now = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (spread) goal.dist = clamp(goal.dist * spread / now, 12, 220);
+    spread = now;
+  }
+});
+const lift = e => { fingers.delete(e.pointerId); spread = 0; };
+canvas.addEventListener('pointerup', lift); canvas.addEventListener('pointercancel', lift);
+canvas.addEventListener('wheel', e => { e.preventDefault(); goal.dist = clamp(goal.dist * Math.exp(e.deltaY * .0015), 12, 220); }, { passive: false });
+
+for (const row of document.querySelectorAll('.row')) {
+  const key = row.dataset.key;
+  const mark = () => row.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === String(state[key]))));
+  row.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    state[key] = b.dataset.v; mark();
+    if (key === 'light') setLight(state.light);
+    if (key === 'season') setSeason(state.season);
+  });
+  mark();
+}
+
+// ---- motion blur -----------------------------------------------------------------------
+// At real speed a wingbeat lasts only about five frames, so a wing drawn sharp jumps from pose to pose.
+// A camera or an eye sees a fast wing as a soft blur, so each frame here is the average of several moments
+// inside it. Only when the wings move far in one frame: slowed down, or gliding, each frame is drawn once.
+// The moments are as many as the screen has time for: every frame must be ready when the screen wants it, or
+// the bird would stutter, which is worse than a little less blur. The shadow is drawn once a frame, not for each.
+const BLUR = (() => {
+  const sharp = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+  const sum = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
+  const quad = new THREE.PlaneGeometry(2, 2), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const vertexShader = 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
+  const add = new THREE.Mesh(quad, new THREE.ShaderMaterial({
+    uniforms: { tex: { value: sharp.texture }, w: { value: 1 } }, vertexShader, toneMapped: false,
+    fragmentShader: 'uniform sampler2D tex; uniform float w; varying vec2 vUv;\nvoid main() { gl_FragColor = vec4(texture2D(tex, vUv).rgb * w, 1.); }',
+    blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, depthTest: false, depthWrite: false,
+  }));
+  const show = new THREE.Mesh(quad, new THREE.ShaderMaterial({
+    uniforms: { tex: { value: sum.texture } }, vertexShader, depthTest: false, depthWrite: false,
+    fragmentShader: 'uniform sampler2D tex; varying vec2 vUv;\nvoid main() {\n  gl_FragColor = vec4(texture2D(tex, vUv).rgb, 1.);\n  #include <tonemapping_fragment>\n  #include <colorspace_fragment>\n}',
+  }));
+  add.frustumCulled = show.frustumCulled = false;
+  return { sharp, sum, add, show, cam, max: 10, slow: 0, good: 0, cool: 0, frame: 0,
+    size(w, h) { const r = Math.min(renderer.getPixelRatio(), 1.5); sharp.setSize(w * r | 0, h * r | 0); sum.setSize(w * r | 0, h * r | 0); } };
+})();
+
+function resize() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  BLUR.size(w, h);
+}
+addEventListener('resize', resize); resize();
+
+setLight(state.light);
+setSeason(state.season);
+renderer.shadowMap.autoUpdate = false;
+
+// how often the screen shows a frame: the shortest gap between frames over the last two seconds or so
+const PACE = { gaps: new Float32Array(150).fill(1000 / 60), k: 0, ms: 1000 / 60 };
+let last = performance.now();
+const paced = framePacer();             // in starling.js: frame times in whole frames of the screen's refresh
+function frame(now) {
+  const gap = now - last, dt = Math.max(0, Math.min(paced(gap) / 1000, 1 / 20)); last = now;   // the first frame's time can be older than `last`
+  if (gap > 0) { PACE.gaps[PACE.k++ % 150] = gap; if (PACE.k % 15 === 0) PACE.ms = Math.max(4, Math.min(...PACE.gaps)); }
+  // how far the wings travel in one of the screen's frames decides how many moments a frame is made of
+  const travel = state.fly === 'flap' && HOLD == null ? PACE.ms / 1000 * +state.speed * FL.rate * (1 - FL.g) : 0;
+  const N = Math.min(BLUR.max, Math.max(1, Math.round(travel * 42)));
+  BLUR.cool = Math.max(0, BLUR.cool - dt);
+  if (N > 1) {          // and if the screen can't keep up, fewer of them; when it has room again, a few more
+    BLUR.slow = lerp(BLUR.slow, gap > PACE.ms * 1.5 ? 1 : 0, .1);
+    if (BLUR.slow > .5 && BLUR.max > 2) { BLUR.max = Math.max(2, N - 1); BLUR.slow = 0; BLUR.good = 0; BLUR.cool = 8; }
+    else if (gap < PACE.ms * 1.2 && N === BLUR.max && !BLUR.cool && BLUR.max < 10 && ++BLUR.good > 180) { BLUR.max++; BLUR.good = 0; }
+  }
+  const e = 1 - Math.exp(-dt * 8);
+  view.az += (goal.az - view.az) * e; view.el += (goal.el - view.el) * e; view.dist *= Math.pow(goal.dist / view.dist, e);
+  const c = Math.cos(view.el);
+  camera.position.set(center.x + view.dist * c * Math.sin(view.az), center.y + view.dist * Math.sin(view.el), center.z + view.dist * c * Math.cos(view.az));
+  camera.lookAt(center); camera.updateMatrixWorld();
+  sky.position.copy(camera.position);
+  SHARED.uSunV.value.copy(sunDir).transformDirection(camera.matrixWorldInverse);
+  renderer.shadowMap.needsUpdate = true;          // drawn with the frame's first moment, and kept for the rest
+  if (N === 1) { pose(dt); renderer.render(scene, camera); }
+  else {
+    // the moments evenly spaced through the frame, the whole set shifted a little each frame, so the copies never
+    // line up the same way twice and run together into an even smear
+    renderer.autoClear = false; BLUR.add.material.uniforms.w.value = 1 / N;
+    let t = 0;
+    const shift = (BLUR.frame++ * .618034) % 1;
+    for (let i = 0; i < N; i++) {
+      const at = (i + shift) / N * dt; pose(at - t); t = at;
+      renderer.setRenderTarget(BLUR.sharp); renderer.clear(); renderer.render(scene, camera);
+      renderer.setRenderTarget(BLUR.sum); if (i === 0) renderer.clear(); renderer.render(BLUR.add, BLUR.cam);
+    }
+    renderer.setRenderTarget(null); renderer.render(BLUR.show, BLUR.cam); renderer.autoClear = true;
+    pose(dt - t);
+  }
+  window.frameMs = performance.now() - now; window.blurN = N; window.blurMax = BLUR.max;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

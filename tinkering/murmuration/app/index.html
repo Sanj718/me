@@ -1,0 +1,2595 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- seo -->
+<title>Murmuration: 24,000 starlings in your browser, by Sanjar Sobirjonov</title>
+<meta name="description" content="A live 3D starling murmuration: 24,000 birds following three simple flocking rules, each watching its 7 nearest neighbours. Be the hawk, morph the flock into shapes, ride along with one bird.">
+<meta name="author" content="Sanjar Sobirjonov">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://sanjar.dev/tinkering/murmuration/app/">
+<meta property="og:site_name" content="Sanjar Sobirjonov">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://sanjar.dev/tinkering/murmuration/app/">
+<meta property="og:title" content="Murmuration: 24,000 starlings in your browser, by Sanjar Sobirjonov">
+<meta property="og:description" content="A live 3D starling murmuration: 24,000 birds following three simple flocking rules, each watching its 7 nearest neighbours. Be the hawk, morph the flock into shapes, ride along with one bird.">
+<meta property="og:image" content="https://sanjar.dev/tinkering/murmuration/cover.jpg">
+<meta property="og:image:alt" content="A murmuration of starlings swirling against a sunset sky">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:creator" content="@sobsanjar">
+<meta name="twitter:title" content="Murmuration: 24,000 starlings in your browser, by Sanjar Sobirjonov">
+<meta name="twitter:description" content="A live 3D starling murmuration: 24,000 birds following three simple flocking rules, each watching its 7 nearest neighbours. Be the hawk, morph the flock into shapes, ride along with one bird.">
+<meta name="twitter:image" content="https://sanjar.dev/tinkering/murmuration/cover.jpg">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "CreativeWork", "@id": "https://sanjar.dev/tinkering/murmuration/app/#work", "name": "Murmuration", "url": "https://sanjar.dev/tinkering/murmuration/app/", "image": "https://sanjar.dev/tinkering/murmuration/cover.jpg", "description": "A live 3D starling murmuration: 24,000 birds following three simple flocking rules, each watching its 7 nearest neighbours. Be the hawk, morph the flock into shapes, ride along with one bird.", "dateCreated": "2026-12-04", "datePublished": "2026-12-04", "genre": "Interactive simulation", "creator": {"@type": "Person", "@id": "https://sanjar.dev/#person", "name": "Sanjar Sobirjonov", "url": "https://sanjar.dev/"}, "keywords": "murmuration, starlings, boids, flocking simulation, three.js, WebGL 2, Web Workers, creative coding"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Sanjar Sobirjonov", "item": "https://sanjar.dev/"}, {"@type": "ListItem", "position": 2, "name": "Tinkering", "item": "https://sanjar.dev/tinkering/"}, {"@type": "ListItem", "position": 3, "name": "Murmuration", "item": "https://sanjar.dev/tinkering/murmuration/"}, {"@type": "ListItem", "position": 4, "name": "Live flock", "item": "https://sanjar.dev/tinkering/murmuration/app/"}]}]}</script>
+<!-- /seo -->
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1a1a26; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+  /* The controls: the shapes in a panel down the left, an icon for each and its name; the tools (How it works,
+     Wireframe) as icons down the right, named on hover. On a phone the shapes are a row of icons along the bottom,
+     in thumb reach, and a tap names the icon for a moment. The chosen shape is lit in the sunset colour.
+     No backdrop-filter: blurring the live canvas behind a panel makes the browser read it back every frame, and in
+     some browsers the buttons then blink while the mouse moves. */
+  .bar { position: fixed; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 2px; padding: 6px;
+    background: rgba(28,24,40,.74); border: 1px solid rgba(255,255,255,.12); border-radius: 18px; box-shadow: 0 10px 32px rgba(30,12,40,.25); }
+  #shapes { left: 16px; }
+  #tools { right: 16px; }
+  .bar .cap { margin: 7px 10px 7px; font: 600 11px/1 system-ui, -apple-system, sans-serif; letter-spacing: .09em; text-transform: uppercase;
+    color: rgba(255,255,255,.5); }
+  .bar button { position: relative; display: flex; align-items: center; gap: 11px; height: 38px; padding: 0 16px 0 9px; border: 0;
+    border-radius: 12px; background: none; color: rgba(255,255,255,.75); font: 500 14px/1 system-ui, -apple-system, sans-serif;
+    white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background .15s, color .15s; }
+  .bar button svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8;
+    stroke-linecap: round; stroke-linejoin: round; }
+  #tools button { width: 40px; height: 40px; padding: 0; justify-content: center; }
+  #tools button { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+  @media (hover: hover) { .bar button:hover { background: rgba(255,255,255,.09); color: #fff; } }
+  .bar button[aria-pressed="true"] { background: rgba(255,191,138,.17); color: #fff; box-shadow: inset 0 0 0 1px rgba(255,191,138,.38); }
+  .bar button[aria-pressed="true"] svg { color: #ffbf8a; }
+  .bar button:focus-visible { outline: 2px solid #ffbf8a; outline-offset: 1px; }
+  .bar button:disabled { opacity: .45; cursor: default; }
+  /* a button's name in a small label beside it: on hover or keyboard focus for the icons on the right, and for a
+     moment after a tap (class say) wherever the name isn't written out */
+  .bar button::after { content: attr(data-tip); position: absolute; top: 50%; right: calc(100% + 12px); transform: translateY(-50%);
+    padding: 7px 10px; border-radius: 9px; background: #1c1a28; border: 1px solid rgba(255,255,255,.14); box-shadow: 0 6px 18px rgba(0,0,0,.3);
+    color: #fff; font: 500 13px/1 system-ui, -apple-system, sans-serif; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .15s; }
+  @media (hover: hover) { #tools button:hover::after { opacity: 1; } }
+  #tools button:focus-visible::after, .bar button.say::after { opacity: 1; }
+  #shapes button::after { display: none; }
+  /* a short window: tighter rows */
+  @media (max-height: 520px) { .bar .cap { display: none; } #shapes button { height: 33px; } #tools button { height: 36px; width: 36px; } }
+  /* a phone: the shapes along the bottom as icons, the tools above them on the right */
+  @media (max-width: 640px) {
+    /* centred; on a very narrow phone the icons give up a little width each so the row still fits (44 = gutters,
+       padding and border) */
+    #shapes { top: auto; bottom: 16px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 44px);
+      flex-direction: row; padding: 5px; }
+    #shapes .cap, #shapes .t { display: none; }
+    #shapes button { flex: 0 1 40px; min-width: 30px; width: 40px; height: 44px; padding: 0; justify-content: center; }
+    #shapes button::after { display: block; top: auto; right: auto; bottom: calc(100% + 13px); left: 50%; transform: translateX(-50%); }
+    #tools { top: auto; bottom: 86px; right: max(16px, calc(50vw - 173px)); transform: none; }   /* lined up with the row's right end */
+    #tools button { width: 44px; height: 44px; }
+  }
+  #hint {
+    position: fixed; left: 16px; top: 16px; right: 16px; color: rgba(255,255,255,.75);
+    font: 13px/1.4 system-ui, sans-serif; pointer-events: none; text-shadow: 0 1px 2px rgba(0,0,0,.5);
+  }
+  /* How it works: a wide card over the flock, which keeps flying behind it (no backdrop-filter, see above). The idea
+     in plain words first, then For developers. The list of sections down the left (a row of chips on a phone) follows
+     the reading. #about[open] only: a dialog given a display of its own would show while closed. */
+  #about { padding: 0; border: 1px solid rgba(255,255,255,.16); border-radius: 18px; background: #1c1a28; color: rgba(255,255,255,.84);
+    width: min(1040px, calc(100% - 32px)); height: min(880px, calc(100% - 32px)); max-width: none; max-height: none; overflow: hidden;
+    box-shadow: 0 24px 70px rgba(0,0,0,.55); font: 15px/1.6 system-ui, -apple-system, sans-serif; color-scheme: dark; }
+  #about[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+  #about::backdrop { background: rgba(12,10,22,.5); }
+  #about .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px 10px 24px;
+    border-bottom: 1px solid rgba(255,255,255,.08); }
+  #about h2 { margin: 0; font-size: 20px; font-weight: 650; color: #fff; }
+  #about .close { width: 44px; height: 44px; border: 0; border-radius: 22px; background: none; color: rgba(255,255,255,.7);
+    font: 28px/1 system-ui, sans-serif; cursor: pointer; }
+  #about .close:hover { background: rgba(255,255,255,.1); color: #fff; }
+  #about .close:focus-visible, #about a:focus-visible, #about .chip:focus-visible { outline: 2px solid #ffbf8a; outline-offset: 1px; }
+  #about .wrap { display: grid; grid-template-columns: 214px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-height: 0; }
+  #about .toc { position: relative; overflow-y: auto; padding: 12px 10px 20px 12px; border-right: 1px solid rgba(255,255,255,.08); scrollbar-width: thin; }
+  #about .toc .grp { margin: 16px 10px 5px; font-size: 11px; font-weight: 650; letter-spacing: .09em; text-transform: uppercase; color: rgba(255,255,255,.45); }
+  #about .toc .grp:first-child { margin-top: 4px; }
+  #about .toc a { display: block; padding: 6px 10px; border-radius: 9px; color: rgba(255,255,255,.68); text-decoration: none; font-size: 14px; line-height: 1.3; }
+  @media (hover: hover) { #about .toc a:hover { background: rgba(255,255,255,.06); color: #fff; } }
+  #about .toc a[aria-current="true"] { background: rgba(255,191,138,.15); color: #fff; }
+  #about .body { position: relative; overflow-y: auto; overscroll-behavior: contain; padding: 0 40px 48px; outline: none; }
+  #about section, #about .part { max-width: 720px; }
+  #about section { padding-top: 26px; }
+  #about section + section { margin-top: 30px; border-top: 1px solid rgba(255,255,255,.07); }
+  #about .part { margin: 52px 0 0; padding-top: 18px; border-top: 2px solid rgba(255,191,138,.45); font-size: 12px; font-weight: 650;
+    letter-spacing: .09em; text-transform: uppercase; color: #ffbf8a; }
+  #about .part.first { margin-top: 26px; }
+  #about .part + p { margin-top: 8px; }
+  #about .part + section, #about .part + p + section { margin-top: 0; border-top: 0; }
+  #about h4 { margin: 0 0 10px; font-size: 19px; line-height: 1.3; font-weight: 650; color: #fff; }
+  #about p { margin: 0 0 12px; }
+  #about .lead { font-size: 17px; line-height: 1.55; color: #fff; }
+  #about .note { font-size: 13.5px; color: rgba(255,255,255,.58); }
+  #about b, #about dt { color: #fff; font-weight: 600; }
+  #about a { color: #ffbf8a; }
+  #about code { padding: 1px 5px; border-radius: 5px; background: rgba(255,255,255,.07); color: #f6e3d2;
+    font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: nowrap; }
+  #about pre { margin: 14px 0; padding: 12px 14px; border-radius: 10px; background: rgba(0,0,0,.24); border: 1px solid rgba(255,255,255,.07);
+    overflow-x: auto; color: #f6e3d2; font: 13px/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  #about pre i { font-style: normal; color: rgba(255,255,255,.42); }
+  #about pre b { color: #ffbf8a; font-weight: 600; }
+  #about ul.pts { margin: 10px 0 14px; padding-left: 20px; }
+  #about ul.pts li { margin: 0 0 8px; padding-left: 2px; }
+  #about ul.pts li::marker { color: #ffbf8a; }
+  #about dl { margin: 6px 0 0; display: grid; gap: 12px; }
+  #about dd { margin: 0; }
+  /* a figure beside its words; under them on a phone */
+  #about .split { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 4px 30px; align-items: start; }
+  #about figure { margin: 14px 0; }
+  #about figcaption { margin-top: 6px; font-size: 13px; line-height: 1.45; color: rgba(255,255,255,.55); text-align: center; }
+  #about .fig { display: block; width: 100%; height: auto; margin: 0 auto; overflow: visible; }
+  #about .fig text { font-family: system-ui, -apple-system, sans-serif; }
+  #about .fig-grid { max-width: 290px; }
+  #about .fig-heart { max-width: 240px; }
+  #about .fig-bank { max-width: 250px; }
+  #about .fig-orbit { max-width: 360px; }
+  #about .fig-curve { max-width: 600px; }
+  #about .figscroll { overflow-x: auto; }
+  #about .fig-zoom { max-width: 560px; min-width: 380px; }
+  /* the three rules: a row of three, one under another on a phone */
+  #about .rules { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  #about .rules li { display: grid; grid-template-columns: 64px 1fr; gap: 12px; align-items: center; }
+  #about .rules svg { width: 64px; height: 40px; border-radius: 10px; background: rgba(255,255,255,.06); }
+  #about .rules b { display: block; }
+  #about .rules span { font-size: 14px; line-height: 1.4; }
+  /* live numbers */
+  #about .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(122px, 1fr)); gap: 8px; margin: 18px 0 8px; }
+  #about .stats div { padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.05); }
+  #about .stats b { display: block; font-size: 22px; line-height: 1.25; font-weight: 650; font-variant-numeric: tabular-nums; }
+  #about .stats span { font-size: 12.5px; line-height: 1.35; color: rgba(255,255,255,.6); }
+  /* the rules playground */
+  #about .play { margin: 18px 0 8px; border-radius: 14px; background: #121019; border: 1px solid rgba(255,255,255,.09); overflow: hidden; }
+  #about .play canvas { display: block; width: 100%; height: 300px; touch-action: pan-y; cursor: crosshair; }
+  #about .play .ctl { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 10px 10px 8px; border-top: 1px solid rgba(255,255,255,.08); }
+  #about .chip { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 13px 0 11px; border: 0; border-radius: 99px;
+    background: rgba(255,255,255,.07); color: rgba(255,255,255,.62); font: 500 13.5px/1 system-ui, -apple-system, sans-serif; cursor: pointer;
+    -webkit-tap-highlight-color: transparent; }
+  #about .chip::before { content: ''; width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px currentColor; }
+  #about .chip[aria-pressed="true"] { background: rgba(255,191,138,.16); color: #fff; box-shadow: inset 0 0 0 1px rgba(255,191,138,.42); }
+  #about .chip[aria-pressed="true"]::before { background: #ffbf8a; box-shadow: none; }
+  #about .chip.plain { margin-left: auto; padding: 0 14px; }
+  #about .chip.plain::before { display: none; }
+  @media (hover: hover) { #about .chip:hover { color: #fff; } }
+  #about .play .say { margin: 0; padding: 0 14px 12px; min-height: 3em; font-size: 13.5px; line-height: 1.5; color: rgba(255,255,255,.72); }
+  /* the threads, as boxes */
+  #about .threads { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.2fr); gap: 12px; align-items: center; margin: 16px 0 18px; }
+  #about .tbox { padding: 9px 12px; border-radius: 12px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); font-size: 13px; line-height: 1.4; }
+  #about .tbox b { display: block; font-size: 14px; }
+  #about .tbox span { color: rgba(255,255,255,.6); }
+  #about .tbox.talks { border-color: rgba(255,191,138,.5); }
+  #about .tlinks { display: flex; flex-direction: column; gap: 10px; font-size: 12.5px; line-height: 1.3; color: #ffbf8a; text-align: center; }
+  #about .tlinks .go::after { content: ' →'; }
+  #about .tlinks .back::before { content: '← '; }
+  #about .workers { position: relative; display: grid; gap: 8px; padding-right: 22px; }
+  #about .workers::after { content: ''; position: absolute; right: 4px; top: 20px; bottom: 20px; width: 10px; border: 1.5px solid rgba(255,191,138,.6);
+    border-left: 0; border-radius: 0 8px 8px 0; }
+  /* levels of detail */
+  #about .tw { overflow-x: auto; margin: 12px 0 14px; }
+  #about table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 14px; line-height: 1.4; }
+  #about th { padding: 0 12px 8px 0; text-align: left; font-size: 11.5px; font-weight: 650; letter-spacing: .07em; text-transform: uppercase; color: rgba(255,255,255,.5); }
+  #about td { padding: 9px 12px 9px 0; border-top: 1px solid rgba(255,255,255,.08); vertical-align: top; }
+  #about td:first-child { white-space: nowrap; color: #fff; }
+  #about .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #about .sw { display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 3px; }
+  #about .counts { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 4px 14px; margin: 8px 0 14px; font-size: 14px; }
+  #about .counts b { display: inline-block; min-width: 30px; color: #ffbf8a; font-variant-numeric: tabular-nums; }
+  /* settings in the address */
+  #about .flags { list-style: none; margin: 14px 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px 18px; }
+  #about .flags li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: baseline; font-size: 14px; line-height: 1.4; }
+  #about .flags a { padding: 2px 7px; border-radius: 6px; background: rgba(255,191,138,.1); text-decoration: none; white-space: nowrap;
+    font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  @media (hover: hover) { #about .flags a:hover { background: rgba(255,191,138,.22); } }
+  #about .flags span { color: rgba(255,255,255,.72); }
+  /* a phone: the card nearly fills the screen, the sections are a row of chips under the title */
+  @media (max-width: 760px) {
+    #about { width: calc(100% - 16px); height: calc(100% - 16px); border-radius: 16px; }
+    #about .head { padding: 6px 6px 6px 18px; }
+    #about .fig-zoom { min-width: 0; }
+    #about .wrap { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+    #about .toc { display: flex; gap: 6px; overflow-x: auto; overflow-y: hidden; padding: 8px 12px; border-right: 0;
+      border-bottom: 1px solid rgba(255,255,255,.08); scrollbar-width: none; }
+    #about .toc::-webkit-scrollbar { display: none; }
+    #about .toc .grp { flex: none; width: 1px; margin: 4px 3px; padding: 0; overflow: hidden; background: rgba(255,255,255,.18); color: transparent; font-size: 0; }
+    #about .toc .grp:first-child { display: none; }
+    #about .toc a { flex: none; white-space: nowrap; padding: 7px 12px; border-radius: 99px; background: rgba(255,255,255,.06); font-size: 13px; }
+    #about .body { padding: 0 18px 36px; }
+    #about .split { grid-template-columns: minmax(0, 1fr); }
+    #about .rules { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    #about .play canvas { height: 250px; }
+    #about .threads { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    #about .tlinks { flex-direction: row; justify-content: center; gap: 22px; }
+    #about .tlinks .go::after { content: ' ↓'; }
+    #about .tlinks .back::before { content: '↑ '; }
+    #about .flags { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+  <script defer src="https://cloud.umami.is/script.js" data-website-id="1c290829-7473-46bd-a99a-0d04fad52acc" data-domains="sanjar.dev"></script>
+  </head>
+<body>
+<canvas id="c"></canvas>
+<div id="hint"></div>
+<!-- Icons. Free, Heart, Star, Hourglass, Tornado, Wave and Wireframe are Lucide 1.73.0 (bird, heart, star, hourglass,
+     tornado, waves, box), copied in here so nothing loads from elsewhere. Ball, Ring and How it works are drawn here.
+     Lucide is under the ISC licence:
+     Copyright (c) 2026 Lucide Icons and Contributors
+     Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby
+     granted, provided that the above copyright notice and this permission notice appear in all copies.
+     THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL
+     IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+     INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN
+     AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
+     PERFORMANCE OF THIS SOFTWARE. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-free" viewBox="0 0 24 24"><path d="M16 7h.01"/><path d="M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20"/><path d="m20 7 2 .5-2 .5"/><path d="M10 18v3"/><path d="M14 17.75V21"/><path d="M7 18a6 6 0 0 0 3.84-10.61"/></symbol>
+  <symbol id="i-ball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="currentColor" fill-opacity=".4"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></symbol>
+  <symbol id="i-ring" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></symbol>
+  <symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></symbol>
+  <symbol id="i-tornado" viewBox="0 0 24 24"><path d="M21 4H3"/><path d="M18 8H6"/><path d="M19 12H9"/><path d="M16 16h-6"/><path d="M11 20H9"/></symbol>
+  <symbol id="i-wave" viewBox="0 0 24 24"><path d="M2 12q2.5 2 5 0t5 0 5 0 5 0"/><path d="M2 19q2.5 2 5 0t5 0 5 0 5 0"/><path d="M2 5q2.5 2 5 0t5 0 5 0 5 0"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 16.5v-5"/><path d="M12 7.75h.01"/></symbol>
+  <symbol id="i-zin" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M11 8v6M8 11h6"/></symbol>
+  <symbol id="i-zout" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M8 11h6"/></symbol>
+  <symbol id="i-wire" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></symbol>
+</defs></svg>
+<div id="shapes" class="bar" role="group" aria-label="Shapes">
+  <div class="cap" aria-hidden="true">Shape</div>
+  <button data-shape="free" aria-pressed="true" aria-label="Free" data-tip="Free" title="Let the flock fly as it likes"><svg aria-hidden="true"><use href="#i-free"/></svg><span class="t">Free</span></button>
+  <button data-shape="ball" aria-pressed="false" aria-label="Ball" data-tip="Ball" title="A tight, spinning ball, the way a flock packs under attack"><svg aria-hidden="true"><use href="#i-ball"/></svg><span class="t">Ball</span></button>
+  <button data-shape="heart" aria-pressed="false" aria-label="Heart" data-tip="Heart" title="A heart, facing you"><svg aria-hidden="true"><use href="#i-heart"/></svg><span class="t">Heart</span></button>
+  <button data-shape="ring" aria-pressed="false" aria-label="Ring" data-tip="Ring" title="A ring, facing you"><svg aria-hidden="true"><use href="#i-ring"/></svg><span class="t">Ring</span></button>
+  <button data-shape="star" aria-pressed="false" aria-label="Star" data-tip="Star" title="A five-pointed star, facing you"><svg aria-hidden="true"><use href="#i-star"/></svg><span class="t">Star</span></button>
+  <button data-shape="hourglass" aria-pressed="false" aria-label="Hourglass" data-tip="Hourglass" title="Pinched in the middle, as real flocks often are"><svg aria-hidden="true"><use href="#i-hourglass"/></svg><span class="t">Hourglass</span></button>
+  <button data-shape="tornado" aria-pressed="false" aria-label="Tornado" data-tip="Tornado" title="A swaying funnel, narrow at the bottom"><svg aria-hidden="true"><use href="#i-tornado"/></svg><span class="t">Tornado</span></button>
+  <button data-shape="wave" aria-pressed="false" aria-label="Wave" data-tip="Wave" title="A wide, thin sheet with ripples running out from the middle"><svg aria-hidden="true"><use href="#i-wave"/></svg><span class="t">Wave</span></button>
+</div>
+<div id="tools" class="bar" role="group" aria-label="Tools">
+  <button id="zin" aria-label="Zoom in" data-tip="Zoom in · hold to fly in close to one bird"><svg aria-hidden="true"><use href="#i-zin"/></svg></button>
+  <button id="zout" aria-label="Zoom out" data-tip="Zoom out"><svg aria-hidden="true"><use href="#i-zout"/></svg></button>
+  <button id="about-btn" aria-haspopup="dialog" aria-label="How it works" data-tip="How it works"><svg aria-hidden="true"><use href="#i-info"/></svg></button>
+  <button id="wire" aria-pressed="false" aria-label="Wireframe" data-tip="Wireframe: each level of detail in its own colour"><svg aria-hidden="true"><use href="#i-wire"/></svg></button>
+</div>
+<dialog id="about" aria-labelledby="about-title">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    <path id="b" d="M7 0 L-5 -4.5 L-2 0 L-5 4.5 Z"/>
+    <marker id="tip" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#ffbf8a"/></marker>
+    <marker id="tipw" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="rgba(255,255,255,.8)"/></marker>
+    <linearGradient id="slowg" x1="0" x2="1"><stop offset="0" stop-color="#ffbf8a" stop-opacity=".6"/><stop offset="1" stop-color="#ffbf8a" stop-opacity="0"/></linearGradient>
+  </defs></svg>
+  <div class="head"><h2 id="about-title">How it works</h2><button class="close" aria-label="Close">×</button></div>
+  <div class="wrap">
+    <!-- section ids stay clear of the words the page looks for in its address (follow, solo, wire, clash) -->
+    <nav class="toc" aria-label="Sections">
+      <div class="grp">The idea</div>
+      <a href="#s-intro">A flock, no leader</a>
+      <a href="#s-rules">Three rules</a>
+      <a href="#s-hawk">The hawk</a>
+      <a href="#s-shapes">Shapes</a>
+      <div class="grp">For developers</div>
+      <a href="#s-stack">The stack</a>
+      <a href="#s-step">One step</a>
+      <a href="#s-grid">Finding the 7 nearest</a>
+      <a href="#s-bank">Turning</a>
+      <a href="#s-threads">Threads</a>
+      <a href="#s-between">Between steps</a>
+      <a href="#s-bird">The starling</a>
+      <a href="#s-gpu">Wingbeats on the GPU</a>
+      <a href="#s-lod">Levels of detail</a>
+      <a href="#s-camera">The camera</a>
+      <a href="#s-zoom">Zoom and follow</a>
+      <a href="#s-lens">Slow motion and lens</a>
+      <a href="#s-try">Try it</a>
+    </nav>
+    <div class="body" tabindex="-1">
+      <h3 class="part first">The idea</h3>
+
+      <section id="s-intro">
+        <h4>A flock with no leader</h4>
+        <p class="lead"><span class="n-birds">24,000</span> starlings, each one flying on its own. No bird leads, and nothing plans
+          the shape. The swirl comes from three simple rules that every bird follows, 60 times a second.</p>
+        <div class="stats">
+          <div><b class="n-birds">24,000</b><span>birds</span></div>
+          <div><b>7</b><span>neighbours each</span></div>
+          <div><b class="v-parts">3</b><span><span class="v-parts-w">workers</span>, plus the page</span></div>
+          <div><b><span class="v-step">…</span> ms</b><span>for one step of the flock</span></div>
+          <div><b class="v-fps">…</b><span>frames a second</span></div>
+        </div>
+        <p class="note">Live, from this device.</p>
+        <p><span class="w-dbl">Double-click</span> a bird to fly beside it. Time slows to a quarter and the camera blurs what is
+          in front and behind, like a lens, so you can watch its wings. Drag to look around, <span class="w-zoom">scroll</span> to zoom.</p>
+        <p>This first part is the idea, in plain words. The second part, <b>For developers</b>, is how it is built, with the
+          real numbers from the code.</p>
+      </section>
+
+      <section id="s-rules">
+        <h4>Three rules</h4>
+        <p>Each bird looks only at its <b>7 nearest neighbours</b>, however near or far they are. Then it:</p>
+        <ul class="rules">
+          <li><svg viewBox="0 0 64 40" aria-hidden="true">
+              <g fill="rgba(255,255,255,.75)"><use href="#b" transform="translate(44 11)"/><use href="#b" transform="translate(53 22)"/><use href="#b" transform="translate(43 31)"/></g>
+              <use href="#b" transform="translate(12 21)" fill="#ffbf8a"/>
+              <path d="M20 21 H34" stroke="#ffbf8a" stroke-width="1.6" stroke-dasharray="3 2" marker-end="url(#tip)"/></svg>
+            <span><b>Stays close</b>drifts toward the middle of its neighbours</span></li>
+          <li><svg viewBox="0 0 64 40" aria-hidden="true">
+              <g fill="rgba(255,255,255,.75)"><use href="#b" transform="translate(36 10) rotate(-18)"/><use href="#b" transform="translate(50 20) rotate(-18)"/><use href="#b" transform="translate(38 31) rotate(-18)"/></g>
+              <use href="#b" transform="translate(16 24) rotate(-18)" fill="#ffbf8a"/>
+              <path d="M8 34 Q14 34 18 31" stroke="#ffbf8a" stroke-width="1.6" fill="none" marker-end="url(#tip)"/></svg>
+            <span><b>Flies the same way</b>turns to match where they are heading</span></li>
+          <li><svg viewBox="0 0 64 40" aria-hidden="true">
+              <circle cx="34" cy="20" r="11" fill="none" stroke="rgba(255,255,255,.35)" stroke-dasharray="2.5 2.5"/>
+              <use href="#b" transform="translate(41 17)" fill="rgba(255,255,255,.75)"/>
+              <use href="#b" transform="translate(31 22)" fill="#ffbf8a"/>
+              <path d="M24 24 L11 28" stroke="#ffbf8a" stroke-width="1.6" marker-end="url(#tip)"/></svg>
+            <span><b>Keeps some room</b>moves away from any bird that gets too close</span></li>
+        </ul>
+        <div class="play">
+          <canvas role="img" aria-label="A small flock, flying by the three rules; switch each rule off below"></canvas>
+          <div class="ctl" role="group" aria-label="Rules">
+            <button class="chip" data-rule="close" aria-pressed="true">Stays close</button>
+            <button class="chip" data-rule="same" aria-pressed="true">Flies the same way</button>
+            <button class="chip" data-rule="room" aria-pressed="true">Keeps some room</button>
+            <button class="chip plain" data-act="scatter">Scatter</button>
+          </div>
+          <p class="say" aria-live="polite"></p>
+        </div>
+        <p class="note">Switch a rule off and see what the flock turns into. The orange bird is joined to the 7 birds it is
+          watching. <span class="w-ptr">Move the mouse over the birds</span> to be the hawk.</p>
+        <p>That is the whole recipe. Craig Reynolds wrote it down in 1987 for his “boids”, and most flocks in films and games
+          are still made this way.</p>
+        <p>The <b>7</b> comes from real starlings. In 2008 a team in Rome filmed flocks over the city with several cameras at
+          once, rebuilt every bird in 3D, and found that each one keeps track of six or seven nearest birds: a count, not a
+          distance (Ballerini and colleagues, <i>PNAS</i>, 2008). Counting is what lets a flock thin out and pack in again
+          without falling apart. A bird on a thin edge still has its seven.</p>
+      </section>
+
+      <section id="s-hawk">
+        <h4>The hawk</h4>
+        <p><span class="w-hawk">Your cursor</span> is a hawk. Birds near it dodge away, and each bird copies a neighbour’s
+          dodge a moment later, so the dodge rolls through the flock as a dark band, faster than any bird flies. Real
+          murmurations do exactly this.</p>
+        <p>The band is dark because a dodging bird turns, and a turning bird tips its wings. Tipped wings show you their whole
+          width instead of their thin edge, so a stretch of turning birds looks darker.</p>
+        <p>While the hawk is close, every bird also pulls in harder toward its neighbours and lets them come closer. The flock
+          squeezes into a tight, dark ball, the way real flocks do under attack, and loosens again once the hawk has gone.</p>
+        <pre><i>// in the code</i>
+REACT  = 0.06   <i>a bird copies a startled neighbour this long after it…</i>
+WINDOW = 0.08   <i>…if it notices within this long (seconds)</i>
+DODGE  = 0.35   <i>how long a dodge lasts</i>
+FADE   = 0.94   <i>each copy is a little weaker, so the wave dies out</i>
+RESTED = 1.4    <i>a bird that has dodged won’t again for this long</i>
+alarm  → stay close ×3.5, room ×0.6   <i>while the hawk is near</i></pre>
+        <p>The hawk itself is a ray from the camera through the pointer. Birds within 70 pixels of it on the screen flee
+          sideways off the line. The 70 pixels are measured at the flock’s distance, so the hawk is the same size however far
+          you have zoomed.</p>
+      </section>
+
+      <section id="s-shapes">
+        <h4>Shapes</h4>
+        <div class="split">
+          <div>
+            <p>Press a shape and every bird gets a spot of its own in it. It flies to that spot while still keeping the three
+              rules, so it is still a flock, and the hawk still scatters it.</p>
+            <p><b>Round shapes</b> (Ball, Hourglass, Tornado, Wave) are stacks of circles: each bird circles an upright axis at
+              its own height and its own distance out. <b>Flat shapes</b> (Heart, Ring, Star) stand up and face you: at each
+              height the birds fly a long, low lap across the shape and back.</p>
+            <p>Nobody crosses the whole flock to get there. The birds are ranked by height, and so are the shape’s spots, so
+              the lowest bird gets the lowest spot; then the same across and around. A bird ahead of its spot eases off, and
+              one behind hurries, up to about a third faster. A shape fades in over 1.2 seconds and out over 2, and the
+              camera steps back to fit it.</p>
+          </div>
+          <figure><svg class="fig fig-heart" viewBox="0 0 200 180" role="img" aria-label="A heart outline; at each height the birds fly a long low loop across it"><path d="M100 52.3 L100 52.3 L100 52 L100 51.7 L100.1 51.2 L100.2 50.5 L100.3 49.7 L100.5 48.8 L100.7 47.8 L101 46.6 L101.3 45.4 L101.7 44.1 L102.2 42.6 L102.8 41.2 L103.5 39.6 L104.2 38 L105.1 36.4 L106 34.7 L107.1 33.1 L108.2 31.4 L109.5 29.8 L110.8 28.2 L112.2 26.7 L113.7 25.2 L115.4 23.8 L117.1 22.5 L118.9 21.2 L120.7 20.1 L122.7 19.1 L124.7 18.2 L126.7 17.4 L128.9 16.8 L131 16.3 L133.3 15.9 L135.5 15.8 L137.8 15.7 L140.1 15.9 L142.3 16.2 L144.6 16.6 L146.9 17.2 L149.1 18 L151.3 18.9 L153.5 19.9 L155.6 21.2 L157.7 22.5 L159.6 24 L161.5 25.6 L163.4 27.4 L165.1 29.2 L166.7 31.2 L168.2 33.3 L169.5 35.4 L170.8 37.7 L171.9 40 L172.9 42.4 L173.7 44.8 L174.4 47.3 L174.9 49.8 L175.3 52.4 L175.6 55 L175.6 57.6 L175.6 60.3 L175.3 62.9 L174.9 65.6 L174.4 68.2 L173.7 70.8 L172.9 73.5 L171.9 76.1 L170.8 78.7 L169.5 81.2 L168.2 83.8 L166.7 86.3 L165.1 88.8 L163.4 91.3 L161.5 93.7 L159.6 96.2 L157.7 98.6 L155.6 100.9 L153.5 103.3 L151.3 105.6 L149.1 107.9 L146.9 110.1 L144.6 112.4 L142.3 114.6 L140.1 116.8 L137.8 119 L135.5 121.1 L133.3 123.3 L131 125.4 L128.9 127.5 L126.7 129.6 L124.7 131.6 L122.7 133.7 L120.7 135.7 L118.9 137.7 L117.1 139.6 L115.4 141.6 L113.7 143.4 L112.2 145.3 L110.8 147.1 L109.5 148.9 L108.2 150.6 L107.1 152.3 L106 153.9 L105.1 155.5 L104.2 156.9 L103.5 158.4 L102.8 159.7 L102.2 161 L101.7 162.2 L101.3 163.2 L101 164.3 L100.7 165.2 L100.5 166 L100.3 166.7 L100.2 167.3 L100.1 167.8 L100 168.2 L100 168.5 L100 168.6 L100 168.7 L100 168.6 L100 168.5 L100 168.2 L99.9 167.8 L99.8 167.3 L99.7 166.7 L99.5 166 L99.3 165.2 L99 164.3 L98.7 163.2 L98.3 162.2 L97.8 161 L97.2 159.7 L96.5 158.4 L95.8 156.9 L94.9 155.5 L94 153.9 L92.9 152.3 L91.8 150.6 L90.5 148.9 L89.2 147.1 L87.8 145.3 L86.3 143.4 L84.6 141.6 L82.9 139.6 L81.1 137.7 L79.3 135.7 L77.3 133.7 L75.3 131.6 L73.3 129.6 L71.1 127.5 L69 125.4 L66.7 123.3 L64.5 121.1 L62.2 119 L59.9 116.8 L57.7 114.6 L55.4 112.4 L53.1 110.1 L50.9 107.9 L48.7 105.6 L46.5 103.3 L44.4 100.9 L42.3 98.6 L40.4 96.2 L38.5 93.7 L36.6 91.3 L34.9 88.8 L33.3 86.3 L31.8 83.8 L30.5 81.2 L29.2 78.7 L28.1 76.1 L27.1 73.5 L26.3 70.8 L25.6 68.2 L25.1 65.6 L24.7 62.9 L24.4 60.3 L24.4 57.6 L24.4 55 L24.7 52.4 L25.1 49.8 L25.6 47.3 L26.3 44.8 L27.1 42.4 L28.1 40 L29.2 37.7 L30.5 35.4 L31.8 33.3 L33.3 31.2 L34.9 29.2 L36.6 27.4 L38.5 25.6 L40.4 24 L42.3 22.5 L44.4 21.2 L46.5 19.9 L48.7 18.9 L50.9 18 L53.1 17.2 L55.4 16.6 L57.7 16.2 L59.9 15.9 L62.2 15.7 L64.5 15.8 L66.7 15.9 L69 16.3 L71.1 16.8 L73.3 17.4 L75.3 18.2 L77.3 19.1 L79.3 20.1 L81.1 21.2 L82.9 22.5 L84.6 23.8 L86.3 25.2 L87.8 26.7 L89.2 28.2 L90.5 29.8 L91.8 31.4 L92.9 33.1 L94 34.7 L94.9 36.4 L95.8 38 L96.5 39.6 L97.2 41.2 L97.8 42.6 L98.3 44.1 L98.7 45.4 L99 46.6 L99.3 47.8 L99.5 48.8 L99.7 49.7 L99.8 50.5 L99.9 51.2 L100 51.7 L100 52 L100 52.3Z" fill="rgba(255,255,255,.05)" stroke="rgba(255,255,255,.4)" stroke-dasharray="3 3"/><g fill="none" stroke="#ffbf8a" stroke-width="1.6" stroke-linejoin="round"><rect x="29.7" y="39.1" width="65.4" height="9.0" rx="4.5"/><path d="M59.4 36.5l5 2.6-5 2.6" stroke-width="1.4"/><rect x="104.9" y="39.1" width="65.4" height="9.0" rx="4.5"/><path d="M134.6 36.5l5 2.6-5 2.6" stroke-width="1.4"/><rect x="28.7" y="64.1" width="142.6" height="9.0" rx="4.5"/><path d="M97 61.5l5 2.6-5 2.6" stroke-width="1.4"/><rect x="40.2" y="87.5" width="119.7" height="9.0" rx="4.5"/><path d="M97 84.9l5 2.6-5 2.6" stroke-width="1.4"/><rect x="61.5" y="110.9" width="77" height="9.0" rx="4.5"/><path d="M97 108.3l5 2.6-5 2.6" stroke-width="1.4"/><rect x="85.2" y="134.3" width="29.6" height="9.0" rx="4.5"/><path d="M97 131.7l5 2.6-5 2.6" stroke-width="1.4"/></g></svg>
+            <figcaption>The heart is x = 16 sin³t, y = 13 cos t − 5 cos 2t − 2 cos 3t − cos 4t. Each orange loop is one
+              height’s lap.</figcaption></figure>
+        </div>
+      </section>
+
+      <h3 class="part">For developers</h3>
+      <p>All of it is in this page’s source: no build step, no framework, and nothing minified except three.js. View Source
+        works.</p>
+
+      <section id="s-stack">
+        <h4>The stack</h4>
+        <dl>
+          <div><dt>Three files</dt><dd><code>index.html</code> is the flock, the camera, the drawing and this card.
+            <code>starling.js</code> is the bird. <code>three.min.js</code> is three.js r160, served from this site, not from
+            a CDN. There are no images: every texture is painted into a canvas as the page loads.</dd></div>
+          <div><dt>Browser features</dt><dd>WebGL 2 through three.js, Web Workers, MessageChannel and transferable buffers,
+            Canvas 2D, Pointer Events (mouse, touch and pinch alike), and a plain <code>&lt;dialog&gt;</code> for this card.</dd></div>
+          <div><dt>No server</dt><dd>Static files only. Everything runs in your browser, and nothing is sent anywhere.</dd></div>
+          <div><dt>A fallback</dt><dd>If workers are blocked, the very same flock code runs on the page instead.</dd></div>
+        </dl>
+      </section>
+
+      <section id="s-step">
+        <h4>One step of the flock</h4>
+        <p>Each step, every bird adds up what it would like to do. The three rules are the first three lines:</p>
+        <pre>a = <b>5</b>  × (v̄ − v)                    <i>same way: toward the 7 neighbours’ velocity</i>
+  + <b>.9</b> × (p̄ − p)                    <i>stay close: toward their middle</i>
+  + <b>14</b> × Σ 1.6 (1 − d²/1.5²)² / d   <i>keep room: away from each bird nearer than 1.5</i>
+  + roost + height + back to the middle + shape + hawk + dodge + wander</pre>
+        <p>A wingspan is 1.34 units. Birds cruise at 16 units a second, held softly between 12 and 22. The flock wheels over
+          a roost that slowly drifts, likes a height of 15, and a bird that strays too far heads back to the middle. Each bird
+          also has a slow wander of its own, so no two fly quite alike.</p>
+        <p>The wish isn’t obeyed at once. A bird’s pull on the air builds up over 0.05 s, and then its wings decide what it
+          can really do (see Turning).</p>
+        <p>Every limit is reached gently, with <code>x / √(1 + (x / limit)²)</code> instead of <code>min(x, limit)</code>.
+          A bird pressed against a hard limit jolts when it hits it and again when it comes off. With the soft one, its path
+          stays smooth.</p>
+      </section>
+
+      <section id="s-grid">
+        <h4>Finding the 7 nearest</h4>
+        <div class="split">
+          <div>
+            <p>Checking every pair of birds takes N² distances a step: 576 million for 24,000 birds, 60 times a second.
+              Instead, space is cut into boxes 1.5 units wide, and a bird looks only in its own box and the 26 touching it.</p>
+            <ul class="pts">
+              <li><b>Counting sort.</b> Each step every bird is dropped into its box in two passes, with no comparisons, and
+                the birds’ data is copied in box order. Neighbours then sit next to each other in memory, which keeps the
+                processor’s cache warm.</li>
+              <li><b>Wrapping layers.</b> Height uses 20 layers that wrap around, so the grid stays small whatever shape the
+                flock takes.</li>
+            </ul>
+          </div>
+          <figure><svg class="fig fig-grid" viewBox="0 0 264 160" role="img" aria-label="A grid of boxes; one bird checks only the nine boxes around it and links to its seven nearest birds"><g stroke="rgba(255,255,255,.13)" fill="none"><path d="M2 2V158"/><path d="M28 2V158"/><path d="M54 2V158"/><path d="M80 2V158"/><path d="M106 2V158"/><path d="M132 2V158"/><path d="M158 2V158"/><path d="M184 2V158"/><path d="M210 2V158"/><path d="M236 2V158"/><path d="M262 2V158"/><path d="M2 2H262"/><path d="M2 28H262"/><path d="M2 54H262"/><path d="M2 80H262"/><path d="M2 106H262"/><path d="M2 132H262"/><path d="M2 158H262"/></g><rect x="80" y="28" width="78" height="78" rx="3" fill="rgba(255,191,138,.12)" stroke="#ffbf8a" stroke-opacity=".55"/><g stroke="#ffbf8a" stroke-width="1.3" stroke-opacity=".8"><path d="M121 65L116.6 65.8"/><path d="M121 65L120.2 50.4"/><path d="M121 65L104.9 65"/><path d="M121 65L107.7 50.1"/><path d="M121 65L141 60.1"/><path d="M121 65L121 41.6"/><path d="M121 65L109.2 39.8"/></g><g fill="rgba(255,255,255,.55)"><circle cx="87.6" cy="28.3" r="2.2"/><circle cx="170" cy="16.7" r="2.2"/><circle cx="20.6" cy="81.1" r="2.2"/><circle cx="15.4" cy="70.2" r="2.2"/><circle cx="23.6" cy="19.4" r="2.2"/><circle cx="113" cy="128.4" r="2.2"/><circle cx="37.2" cy="39" r="2.2"/><circle cx="164.1" cy="146.3" r="2.2"/><circle cx="151.4" cy="64.7" r="2.2"/><circle cx="252" cy="12.9" r="2.2"/><circle cx="222.3" cy="48.9" r="2.2"/><circle cx="42.4" cy="23.4" r="2.2"/><circle cx="83.7" cy="126.8" r="2.2"/><circle cx="51.5" cy="92.1" r="2.2"/><circle cx="167" cy="61.1" r="2.2"/><circle cx="144" cy="15.3" r="2.2"/><circle cx="21" cy="36.5" r="2.2"/><circle cx="177.5" cy="69.3" r="2.2"/><circle cx="85.2" cy="92.7" r="2.2"/><circle cx="206.2" cy="109.5" r="2.2"/><circle cx="67.5" cy="91" r="2.2"/><circle cx="138.3" cy="135.5" r="2.2"/><circle cx="189.8" cy="48.6" r="2.2"/><circle cx="253" cy="23.5" r="2.2"/><circle cx="111.4" cy="118.1" r="2.2"/><circle cx="44.3" cy="78.4" r="2.2"/><circle cx="15.9" cy="104.9" r="2.2"/><circle cx="198.7" cy="90.8" r="2.2"/><circle cx="226.6" cy="52.4" r="2.2"/><circle cx="181.2" cy="94" r="2.2"/><circle cx="152.1" cy="73.5" r="2.2"/><circle cx="217.7" cy="145.8" r="2.2"/><circle cx="125.5" cy="104.3" r="2.2"/><circle cx="21.3" cy="109.8" r="2.2"/><circle cx="169.1" cy="153" r="2.2"/><circle cx="213.1" cy="48.1" r="2.2"/><circle cx="103.2" cy="105" r="2.2"/><circle cx="11.7" cy="74.3" r="2.2"/><circle cx="48.3" cy="23.3" r="2.2"/><circle cx="20.9" cy="119.7" r="2.2"/><circle cx="38.6" cy="42.6" r="2.2"/><circle cx="104.5" cy="135" r="2.2"/><circle cx="26.3" cy="72.5" r="2.2"/><circle cx="144.5" cy="136.7" r="2.2"/><circle cx="212.5" cy="133.9" r="2.2"/><circle cx="76.2" cy="67.5" r="2.2"/><circle cx="96.4" cy="136.9" r="2.2"/><circle cx="247.3" cy="28.3" r="2.2"/><circle cx="50.4" cy="40.3" r="2.2"/><circle cx="64.8" cy="77.8" r="2.2"/><circle cx="154.5" cy="44.9" r="2.2"/><circle cx="7" cy="68" r="2.2"/><circle cx="99.1" cy="89.8" r="2.2"/><circle cx="246.2" cy="108.2" r="2.2"/><circle cx="135.9" cy="97.4" r="2.2"/><circle cx="176.4" cy="14" r="2.2"/><circle cx="232.7" cy="121.4" r="2.2"/><circle cx="226.4" cy="124.1" r="2.2"/><circle cx="32.1" cy="99.9" r="2.2"/><circle cx="21.7" cy="16" r="2.2"/><circle cx="58.6" cy="30" r="2.2"/><circle cx="91.7" cy="13.8" r="2.2"/><circle cx="6.1" cy="28.4" r="2.2"/><circle cx="31.6" cy="59.8" r="2.2"/><circle cx="12.4" cy="135.4" r="2.2"/><circle cx="160.7" cy="28" r="2.2"/><circle cx="69.6" cy="57.4" r="2.2"/><circle cx="144.1" cy="102.5" r="2.2"/><circle cx="89.2" cy="38.4" r="2.2"/><circle cx="142.7" cy="42.6" r="2.2"/><circle cx="84.7" cy="99.5" r="2.2"/><circle cx="122.1" cy="32.9" r="2.2"/></g><g fill="#fff"><circle cx="116.6" cy="65.8" r="2.6"/><circle cx="120.2" cy="50.4" r="2.6"/><circle cx="104.9" cy="65" r="2.6"/><circle cx="107.7" cy="50.1" r="2.6"/><circle cx="141" cy="60.1" r="2.6"/><circle cx="121" cy="41.6" r="2.6"/><circle cx="109.2" cy="39.8" r="2.6"/></g><circle cx="121" cy="65" r="4" fill="#ffbf8a"/></svg>
+            <figcaption>Drawn flat; in 3D it is 3 × 3 × 3 = 27 boxes. The orange bird finds its 7 nearest (white) without
+              looking at anyone else.</figcaption></figure>
+        </div>
+        <ul class="pts">
+          <li><b>Looking further.</b> At a thin edge, where the 27 boxes hold fewer than 7 birds, it looks in 125 (5 × 5 × 5).
+            Packed tight, a shortcut looks only a little past where its 7th nearest was last time.</li>
+          <li><b>Not every step.</b> A bird searches afresh every 3rd step, and in between it measures the same 7 again. A
+            different third of the flock searches each step, so the work stays even.</li>
+        </ul>
+      </section>
+
+      <section id="s-bank">
+        <h4>Turning: flying, not sliding</h4>
+        <div class="split">
+          <div>
+            <p>A bird can’t push itself sideways. To turn, it tips its wings, so the lift that holds it up leans over, and the
+              sideways part of the lift turns it. So the sum from One step never steers a bird directly:</p>
+          </div>
+          <figure><svg class="fig fig-bank" viewBox="60 22 184 152" role="img" aria-label="A bird seen from behind, banked to turn right. Its lift leans with its wings: the upright part holds it up, the sideways part turns it.">
+              <path d="M160 128H234" stroke="rgba(255,255,255,.3)" stroke-dasharray="3 3"/>
+              <path d="M192 128A42 42 0 0 1 187.1 147.7" fill="none" stroke="#ffbf8a" stroke-width="1.4"/>
+              <path d="M81 91.4L218.9 164.6" stroke="rgba(255,255,255,.82)" stroke-width="4" stroke-linecap="round"/>
+              <ellipse cx="150" cy="128" rx="7" ry="9.5" transform="rotate(28 150 128)" fill="#fff"/>
+              <circle cx="155.6" cy="117.4" r="4.6" fill="#fff"/>
+              <path d="M150 110V48.6" stroke="rgba(255,255,255,.75)" stroke-width="1.6" marker-end="url(#tipw)"/>
+              <path d="M150 46.8H185.5" stroke="rgba(255,255,255,.75)" stroke-width="1.6" marker-end="url(#tipw)"/>
+              <path d="M158.4 112.2L192.2 48.5" stroke="#ffbf8a" stroke-width="2.2" marker-end="url(#tip)"/>
+              <g font-size="12.5" fill="rgba(255,255,255,.75)">
+                <text x="182" y="90" fill="#ffbf8a">lift</text>
+                <text x="143" y="84" text-anchor="end">holds it up</text>
+                <text x="168" y="39" text-anchor="middle">turns it</text>
+                <text x="199" y="146" fill="#ffbf8a">bank</text>
+              </g></svg>
+            <figcaption>Seen from behind, turning right.</figcaption></figure>
+        </div>
+        <pre>side = wish · left          <i>the sideways part of the wish</i>
+want = atan(side / 22)      <i>the bank that would give it, at most about 60°</i>
+bank → want                 <i>a stiff spring: settles in about 0.1 s, at most 7 rad/s</i>
+turn = 22 · tan(bank)       <i>the sideways push the bank really gives</i></pre>
+        <p>It has to bank before it can turn, and it turns only as far as it has banked, as a real bird does. The bank also
+          goes to the graphics card, so each bird visibly rolls into its turns, and that roll is what darkens a turning stretch
+          of the flock.</p>
+        <p>Climbing is capped softly too. Right up against another bird, a bird slips aside a little (its position, not its
+          heading), so two birds never pass through each other.</p>
+      </section>
+
+      <section id="s-threads">
+        <h4>Threads</h4>
+        <div class="threads">
+          <div class="tbox"><b>The page</b><span>input, camera, drawing</span></div>
+          <div class="tlinks"><span class="go">go to time t</span><span class="back">every bird, 7 floats</span></div>
+          <div class="workers">
+            <div class="tbox talks"><b>Worker 1</b><span>birds 1–8,000, and talks to the page</span></div>
+            <div class="tbox"><b>Worker 2</b><span>birds 8,001–16,000</span></div>
+            <div class="tbox"><b>Worker 3</b><span>birds 16,001–24,000</span></div>
+          </div>
+        </div>
+        <p class="note">With 24,000 birds. The bracket: after each step, every worker sends its share to the other two.</p>
+        <p>The flock runs in Web Workers. There is no worker file: the function that steps the flock is turned back into
+          text, put in a Blob and started from a <code>blob:</code> URL. So the page and the workers run the very same code,
+          and if workers fail, the page can run it itself.</p>
+        <p>With 12,000 birds or more it is split across up to 3 workers (the cores, minus two for the page and the rest of
+          the machine). Each steps its own share, reading every bird as they all were when the step began, then sends its share
+          to the others, each pair through a MessageChannel of its own. When every share is in, the step is done.</p>
+        <p>They agree without locks. Every worker starts from the same random seed and adds up the flock’s sums in the same
+          order, so they all get exactly the same numbers.</p>
+        <p>Only the first worker talks to the page. After each step it sends every bird’s position, velocity and bank,
+          7 floats a bird (672 KB for 24,000), as a transferable buffer, which is moved, not copied. The page hands the buffer
+          back to be used again, so nothing new is allocated while the flock flies.</p>
+        <p>A step is a 60th of a second. On a machine that can’t keep up, it grows (1/45, 1/30, 1/24, 1/20 s), and it
+          shrinks again when it can.</p>
+        <p><b>Warm-up.</b> A JavaScript engine compiles a function for what it has seen it do, and throws that away the first
+          time something new happens, which here would be a visible stall. So before anything is shown, 40 birds fly through
+          everything: a startle, the hawk, every shape. Then the flock is put back as it was.</p>
+        <p class="note">Right now one step takes <span class="v-step">…</span> ms, on <span class="v-parts">…</span>
+          <span class="v-parts-w">workers</span>.</p>
+      </section>
+
+      <section id="s-between">
+        <h4>Between steps</h4>
+        <figure><svg class="fig fig-curve" viewBox="20 22 510 68" role="img" aria-label="Steps of the flock as dots, joined by a smooth curve; the frames drawn fall on the curve between them"><path d="M30 78 L128 52 L236 66 L330 34 L430 58 L520 40" fill="none" stroke="rgba(255,255,255,.22)" stroke-dasharray="3 3"/><path d="M30 78 L32.7 77.2 L35.8 76.3 L39.3 75.1 L43.2 73.8 L47.4 72.4 L51.9 70.9 L56.7 69.2 L61.7 67.6 L66.9 65.8 L72.2 64.1 L77.8 62.4 L83.4 60.8 L89.1 59.2 L94.8 57.7 L100.5 56.3 L106.2 55.1 L111.8 54 L117.4 53.1 L122.8 52.4 L128 52 L133.2 51.9 L138.5 52 L143.8 52.4 L149.2 53 L154.6 53.8 L160.1 54.7 L165.6 55.8 L171.2 56.9 L176.7 58.1 L182.2 59.4 L187.8 60.6 L193.3 61.8 L198.8 62.9 L204.3 63.9 L209.8 64.8 L215.1 65.5 L220.5 66 L225.7 66.3 L230.9 66.3 L236 66 L241 65.4 L245.9 64.4 L250.8 63.2 L255.6 61.6 L260.3 59.9 L265 58 L269.7 56 L274.3 53.8 L278.9 51.6 L283.5 49.4 L288.1 47.2 L292.6 45 L297.2 42.9 L301.8 40.9 L306.4 39.1 L311 37.6 L315.7 36.2 L320.4 35.1 L325.2 34.4 L330 34 L334.9 34 L339.8 34.3 L344.8 35 L349.8 35.9 L354.8 37 L359.9 38.4 L365 39.9 L370 41.6 L375.1 43.3 L380.2 45.1 L385.3 46.9 L390.4 48.7 L395.5 50.5 L400.5 52.1 L405.6 53.6 L410.5 55 L415.5 56.1 L420.4 57 L425.2 57.7 L430 58 L434.8 58 L439.8 57.8 L444.9 57.4 L450.1 56.8 L455.3 56 L460.6 55.1 L465.8 54.1 L471 53 L476.2 51.8 L481.2 50.5 L486.2 49.2 L491 47.9 L495.6 46.6 L499.9 45.4 L504.1 44.2 L507.9 43.1 L511.5 42.1 L514.7 41.3 L517.5 40.5 L520 40" fill="none" stroke="#ffbf8a" stroke-width="2"/><circle cx="55" cy="69.8" r="2.4" fill="#fff" fill-opacity=".75"/><circle cx="91" cy="58.7" r="2.4" fill="#fff" fill-opacity=".75"/><circle cx="163.8" cy="55.4" r="2.4" fill="#fff" fill-opacity=".75"/><circle cx="200.7" cy="63.3" r="2.4" fill="#fff" fill-opacity=".75"/><circle cx="268.1" cy="56.7" r="2.4" fill="#fff" fill-opacity=".75"/><circle cx="298.7" cy="42.2" r="2.4" fill="#fff" fill-opacity=".75"/><circle cx="363.3" cy="39.4" r="2.4" fill="#fff" fill-opacity=".75"/><circle cx="397.2" cy="51" r="2.4" fill="#fff" fill-opacity=".75"/><circle cx="464.1" cy="54.4" r="2.4" fill="#fff" fill-opacity=".75"/><circle cx="497" cy="46.2" r="2.4" fill="#fff" fill-opacity=".75"/><circle cx="30" cy="78" r="5" fill="#1c1a28" stroke="#fff" stroke-width="2"/><circle cx="128" cy="52" r="5" fill="#1c1a28" stroke="#fff" stroke-width="2"/><circle cx="236" cy="66" r="5" fill="#1c1a28" stroke="#fff" stroke-width="2"/><circle cx="330" cy="34" r="5" fill="#1c1a28" stroke="#fff" stroke-width="2"/><circle cx="430" cy="58" r="5" fill="#1c1a28" stroke="#fff" stroke-width="2"/><circle cx="520" cy="40" r="5" fill="#1c1a28" stroke="#fff" stroke-width="2"/></svg>
+          <figcaption>Rings: steps of the flock. Dots: frames on the screen, which come at any rate. Every frame is drawn on
+            the curve between the steps.</figcaption></figure>
+        <p>The screen draws at its own pace (60, 120 or 144 times a second), never in time with the steps. So the page draws
+          the flock about two steps in the past, where the steps on both sides are already in, and puts each bird on a curve
+          between them.</p>
+        <ul class="pts">
+          <li>Position follows a <b>quintic Hermite</b> curve. It matches each step’s position, speed and acceleration, so a
+            path has no corners and no jolts of pace. Heading and bank use a cubic one.</li>
+          <li>How far in the past is eased on a spring, so when a step is late, the drawing slides back a little instead of
+            stuttering.</li>
+          <li>Frame times are snapped to whole refreshes of the screen (<code>framePacer</code> in starling.js), so jitter in
+            when the browser calls a frame doesn’t become jitter in the birds.</li>
+        </ul>
+      </section>
+
+      <section id="s-bird">
+        <h4>The starling</h4>
+        <p>One European starling, about 21 cm from bill to tail with a 38 cm wingspan, built in code from photos and
+          slow-motion film. It wears winter plumage, since murmurations are a winter sight: dark, glossed green and purple,
+          with pale tips to its feathers.</p>
+        <p><b>372 feathers</b>, each its own mesh:</p>
+        <div class="counts">
+          <div><b>18</b> primaries</div><div><b>18</b> secondaries</div><div><b>6</b> tertials</div>
+          <div><b>34</b> greater coverts</div><div><b>88</b> lesser coverts</div><div><b>24</b> primary coverts</div>
+          <div><b>124</b> underwing coverts</div><div><b>24</b> scapulars</div><div><b>12</b> tail feathers</div>
+          <div><b>8</b> undertail coverts</div><div><b>8</b> vent feathers</div><div><b>8</b> axillaries</div>
+        </div>
+        <ul class="pts">
+          <li>The body is lofted from cross-sections, the way a boat hull is.</li>
+          <li>The wing has bones (upper arm, forearm, hand) that fold and sweep through the beat. Each primary bends on a
+            spring of its own, so the tips flex and spread.</li>
+          <li>The head holds still while the body heaves, and turns in quick jumps, the way birds’ heads do, with a blink of
+            the third eyelid.</li>
+          <li>Every texture is painted in a canvas as the page loads.</li>
+        </ul>
+        <p><a href="bird.html">Open the starling on its own →</a> Flap, glide and turn it, slow it down, hold a pose, and
+          switch between day and dusk, winter and summer.</p>
+      </section>
+
+      <section id="s-gpu">
+        <h4>Wingbeats on the GPU</h4>
+        <p>The full bird is 404,244 triangles. Animating that for every bird in the flock is out of the question, so the
+          wingbeat is recorded once, and the graphics card replays it for every bird.</p>
+        <ul class="pts">
+          <li><b>Recorded at load.</b> <code>bake()</code> poses the bird at 48 moments through one wingbeat, plus a glide
+            and a banked glide each way: 51 poses. For each pose it stores every part’s 3 × 4 matrix (385 parts) and each
+            point of the bendy skin along the wing’s front edge, in a float texture of 2048 × 54.</li>
+          <li><b>10 numbers a bird.</b> Each frame a bird sends only its position, its velocity, and its beat, glide, turn
+            and bank. The vertex shader does the rest:</li>
+        </ul>
+        <pre>float b = fract(beat) * 48.;               <i>// where in the wingbeat</i>
+int a = int(b); float t = b - float(a);
+<i>// four recorded poses, mixed: this moment, the next, the glide, the banked glide</i>
+w = vec4((1.-glide)*(1.-t), (1.-glide)*t, glide*(1.-abs(turn)), glide*abs(turn));
+row = texelFetch(uRec, ivec2(i &amp; 2047, i &gt;&gt; 11), 0);   <i>// 4 texels per part</i></pre>
+        <ul class="pts">
+          <li><b>A beat of its own.</b> About 11.5 beats a second (5% more or less from bird to bird), in bursts of 6 to 11
+            beats, then a glide of 0.15 to 0.45 s. A bird in a hard bank cuts its burst short and glides through the turn.</li>
+          <li><b>One draw per level.</b> All the birds at one level of detail are one instanced mesh, refilled every frame,
+            so the number of draw calls doesn’t grow with the flock.</li>
+        </ul>
+      </section>
+
+      <section id="s-lod">
+        <h4>Levels of detail</h4>
+        <p>As in a game, birds near you get more detail. A bird’s wingspan in pixels on the screen picks its level:</p>
+        <div class="tw"><table>
+          <thead><tr><th>Level</th><th>What is drawn</th><th class="num">Triangles</th><th>Used for</th></tr></thead>
+          <tbody>
+            <tr><td><i class="sw" style="background:#fff"></i>Full</td><td>the studio bird: 410 meshes, with its own shadow</td><td class="num">404,244</td><td>the bird you follow, or any over 330 px</td></tr>
+            <tr><td><i class="sw" style="background:#8fd8ff"></i>Feathers</td><td>every feather, simplified</td><td class="num">4,392</td><td>over 90 px, at most 320 birds</td></tr>
+            <tr><td><i class="sw" style="background:#b6f09a"></i>Flight feathers</td><td>flight feathers, tertials, greater coverts and tail</td><td class="num">808</td><td>over 26 px, at most 4,000 birds</td></tr>
+            <tr><td><i class="sw" style="background:#ffb8cc"></i>Outline</td><td>a flat silhouette</td><td class="num">48</td><td>all the rest</td></tr>
+          </tbody></table></div>
+        <p>The caps (lower on a small screen: 120 and 1,500) are kept without sorting: a 64-bin histogram of sizes on the
+          screen shows where each cut-off has to go.</p>
+        <p>A far bird is smaller than a pixel. Outlines are kept at least 2 px wide but fade by how small they really are, so
+          the flock’s density becomes its shading, and from far away it reads as smoke.</p>
+        <p class="note">Right now: <span class="v-full">…</span> full, <span class="v-lite">…</span> feathers,
+          <span class="v-low">…</span> flight feathers and <span class="v-out">…</span> outlines. The Wireframe button shows
+          them in these colours.</p>
+      </section>
+
+      <section id="s-camera">
+        <h4>The camera</h4>
+        <div class="split">
+          <div>
+            <p>The camera is three numbers around a point: <b>turn</b> (round, along the ground), <b>tilt</b> (up) and
+              <b>far</b> (the distance). The point is the middle of the flock, followed gently, so the camera floats with the
+              flock instead of being nailed to it.</p>
+            <pre>camera = look + far · (
+  cos tilt · sin turn,
+  sin tilt,
+  cos tilt · cos turn)</pre>
+          </div>
+          <figure><svg class="fig fig-orbit" viewBox="10 50 320 150" role="img" aria-label="The camera on an orbit round the middle of the flock: turn goes round along the ground, tilt goes up, far is the distance.">
+              <ellipse cx="140" cy="140" rx="120" ry="36" fill="rgba(255,255,255,.03)" stroke="rgba(255,255,255,.25)" stroke-dasharray="3 3"/>
+              <g stroke="rgba(255,255,255,.35)" stroke-dasharray="3 3" fill="none"><path d="M140 140V176"/><path d="M140 140L248.8 155.2"/><path d="M248.8 155.2V80"/></g>
+              <path d="M140 176A120 36 0 0 0 248.8 155.2" fill="none" stroke="#ffbf8a" stroke-width="2.4"/>
+              <path d="M183.6 146.1A44 44 0 0 0 177 116.2" fill="none" stroke="#ffbf8a" stroke-width="1.6"/>
+              <path d="M140 140L248.8 70.2" stroke="#ffbf8a" stroke-width="2"/>
+              <g fill="rgba(255,255,255,.8)"><circle cx="128" cy="135" r="1.8"/><circle cx="134" cy="131" r="1.8"/><circle cx="142" cy="134" r="1.8"/><circle cx="149" cy="130" r="1.8"/><circle cx="154" cy="137" r="1.8"/><circle cx="131" cy="142" r="1.8"/><circle cx="138" cy="141" r="1.8"/><circle cx="146" cy="143" r="1.8"/><circle cx="152" cy="145" r="1.8"/><circle cx="136" cy="147" r="1.8"/><circle cx="143" cy="149" r="1.8"/><circle cx="127" cy="146" r="1.8"/><circle cx="148" cy="136" r="1.8"/><circle cx="140" cy="128" r="1.8"/></g>
+              <g transform="translate(248.8 70.2) rotate(147.3)"><rect x="-10" y="-7" width="16" height="14" rx="3" fill="#fff"/><path d="M6 -4L13 -8V8L6 4Z" fill="#fff"/></g>
+              <g font-size="15" fill="rgba(255,255,255,.75)">
+                <text x="188" y="99" text-anchor="end" fill="#ffbf8a">far</text>
+                <text x="190" y="136" fill="#ffbf8a">tilt</text>
+                <text x="210" y="192" fill="#ffbf8a">turn</text>
+                <text x="264" y="64">camera</text>
+                <text x="121" y="125" text-anchor="end">look point</text>
+              </g></svg>
+            <figcaption>Turn, tilt and far place the camera.</figcaption></figure>
+        </div>
+        <ul class="pts">
+          <li><b>Drag</b> changes turn and tilt by 0.005 radians a pixel. Tilt stays between −0.7 and 1.35, from a little
+            below the flock to nearly overhead.</li>
+          <li><b>Easing.</b> Input only sets a goal, and each frame the camera closes <code>1 − e^(−6·dt)</code> of the gap:
+            the same speed at any frame rate. Distance eases in log terms, <code>far *= (goal / far)^ease</code>, so a zoom
+            feels the same near or far.</li>
+          <li><b>The start.</b> Turn −0.85, tilt 0.13 and far about 122: low and a little from the side, with the sun on the
+            left. The field of view is 50°.</li>
+          <li><b>Shapes.</b> Picking one moves the camera back until the shape fits the screen with a margin, worked out from
+            its width, height and depth and the field of view. Flat shapes are seen nearly face-on, the wave from above.</li>
+        </ul>
+      </section>
+
+      <section id="s-zoom">
+        <h4>Zoom and follow</h4>
+        <figure><div class="figscroll"><svg class="fig fig-zoom" viewBox="0 0 420 112" role="img" aria-label="Camera distances on a log scale: 1.1 closest, 2.6 beside a followed bird, 3.5 picks a bird, 7 lets go, 14 slow motion begins, 122 the start, 416 furthest.">
+              <rect x="75.7" y="53" width="105.1" height="14" rx="3" fill="url(#slowg)"/>
+              <path d="M12 60H408" stroke="rgba(255,255,255,.4)"/>
+              <g stroke="#fff" stroke-opacity=".7"><path d="M22 53V67"/><path d="M75.7 53V67"/><path d="M94.2 53V67"/><path d="M137.5 53V67"/><path d="M180.8 53V67"/><path d="M315.9 53V67"/><path d="M392.5 53V67"/></g>
+              <g font-size="14" text-anchor="middle">
+                <g fill="#fff" font-weight="600">
+                  <text x="22" y="86">1.1</text><text x="94.2" y="86">3.5</text><text x="180.8" y="86">14</text><text x="392.5" y="86">416</text>
+                  <text x="75.7" y="44">2.6</text><text x="137.5" y="44">7</text><text x="315.9" y="44">122</text>
+                </g>
+                <g fill="rgba(255,255,255,.58)" font-size="13">
+                  <text x="30" y="103">closest</text><text x="94.2" y="103">picks a bird</text><text x="180.8" y="103">slow motion</text><text x="410" y="103" text-anchor="end">furthest</text>
+                  <text x="75.7" y="25">beside it</text><text x="137.5" y="25">lets go</text><text x="315.9" y="25">you start</text>
+                </g>
+              </g></svg></div>
+          <figcaption>Distance from the camera on a log scale, for 24,000 birds (a wingspan is 1.34). Time slows in the orange
+            band.</figcaption></figure>
+        <ul class="pts">
+          <li><b>Zoom.</b> Scrolling multiplies the goal distance by <code>e^(deltaY · 0.0015)</code>, about 16% for a notch
+            of a mouse wheel; a trackpad pinch goes 8 times faster. Pinching on a phone scales it by the change in finger
+            spread, and the + and − keys by 0.6. It stays between 2 (1.1 while following) and 416.</li>
+          <li><b>Picking a bird.</b> Zoom in past 3.5 and the camera takes the bird nearest the middle of the screen and
+            nearest the distance you are zooming to. <span class="w-dbl">Double-click</span> takes the bird under the
+            pointer instead: the nearest on the screen, allowing for its size there.</li>
+          <li><b>Following.</b> The camera swings round to the bird’s side, 1.25 radians (about 70°) off its heading on
+            whichever side is nearer, and closes in to 2.6, about two wingspans. The point it looks at slides from the
+            flock’s middle to the bird, and when the bird turns, the camera turns with it.</li>
+          <li><b>Letting go.</b> Zoom back out past 7 and it lets go, and the goal jumps to 12. The gap between 3.5 and 7 is
+            on purpose: with a single number, a zoom resting near it would grab and drop birds over and over. Esc, or a
+            double-click on the sky, also lets go.</li>
+        </ul>
+      </section>
+
+      <section id="s-lens">
+        <h4>Slow motion and lens</h4>
+        <p>Up close, time slows: from full speed at 14 units down to a quarter at 2.6, on a smoothstep in log distance, and
+          eased so it never changes with a jolt. Only the birds slow down. The camera and your input keep full speed.</p>
+        <p>The followed bird is sharp and the rest goes soft, like a real lens:</p>
+        <ul class="pts">
+          <li>The scene is drawn into a 4× multisampled target with a depth buffer.</li>
+          <li>A pyramid of 4 smaller, softer copies is made from it, in half floats.</li>
+          <li>Each pixel works out its circle of confusion from its depth: how far it is in front of or behind the bird in
+            focus.</li>
+          <li>It mixes in the copy that is as soft as that, up to 1.6% of the screen’s height. The bird in focus is kept out
+            of the soft copies, so it doesn’t smear a halo onto the sky.</li>
+        </ul>
+        <p>The last pass converts to sRGB and adds a faint noise (dither), so the smooth sunset sky doesn’t break into
+          bands.</p>
+      </section>
+
+      <section id="s-try">
+        <h4>Try it</h4>
+        <p>Settings go in the address after <code>#</code>, and several join with <code>&amp;</code>, as in
+          <code>#n=40000&amp;wire</code>. Click one to reload the page with it.</p>
+        <ul class="flags">
+          <li><a href="#n=40000">#n=40000</a><span>40,000 birds (or #n=2000 for a few)</span></li>
+          <li><a href="#shape=heart">#shape=heart</a><span>start in a shape: ball, heart, ring, star, hourglass, tornado or wave</span></li>
+          <li><a href="#follow">#follow</a><span>start beside one bird</span></li>
+          <li><a href="#clash">#clash</a><span>the flock splits in two, and the halves fly through each other</span></li>
+          <li><a href="#wire">#wire</a><span>start in Wireframe</span></li>
+          <li><a href="#tier=3">#tier=3</a><span>every bird as an outline (1: feathers, 2: flight feathers)</span></li>
+          <li><a href="#slowmo=1">#slowmo=1</a><span>no slow motion up close (#slowmo=.1 for slower)</span></li>
+          <li><a href="#blur=0">#blur=0</a><span>no lens blur</span></li>
+          <li><a href="#parts=1">#parts=1</a><span>one worker only: compare the step time</span></li>
+          <li><a href="#refresh=1">#refresh=1</a><span>look for neighbours every step, not every 3rd</span></li>
+          <li><a href="#align=0">#align=0</a><span>the big flock without Flies the same way</span></li>
+          <li><a href="#cohere=0">#cohere=0</a><span>without Stays close</span></li>
+          <li><a href="#sep=0">#sep=0</a><span>without Keeps some room</span></li>
+          <li><a href="#solo">#solo</a><span>one bird, held in front of the camera (add &amp;pose=.3 to hold the wingbeat)</span></li>
+          <li><a href="#jump=20">#jump=20</a><span>start 20 seconds in</span></li>
+          <li><a href="#lite=200&amp;low=60">#lite=200&amp;low=60</a><span>less detail: the sizes in pixels where the levels start</span></li>
+        </ul>
+        <p class="now" hidden>Running now with <code></code>. <a href="#">Back to normal</a></p>
+      </section>
+    </div>
+  </div>
+</dialog>
+<script src="three.min.js"></script>
+<script src="starling.js"></script>
+<script>
+// What the films show, and the rule that makes it here:
+//  * each starling keeps track of about seven nearest birds, however crowded it is   -> K nearest neighbours
+//  * dark bands sweep across the flock faster than the birds fly: a turn passes
+//    from bird to bird, and a banked bird shows more wing                            -> startle wave + banking
+//  * under attack a loose cloud squeezes into a tight black ball, then loosens       -> the mouse is the hawk: it raises "alarm"
+//  * the flock is a wide, shallow sheet that folds over itself                       -> height held tighter
+//  * far away it reads as smoke: density is the shading                              -> far birds fade by size
+
+// ---- settings -------------------------------------------------------------
+const hash = location.hash;
+const arg = (name, d) => { const m = hash.match(new RegExp('[#&]' + name + '=([\\d.-]+)')); return m ? +m[1] : d; };
+const small = Math.min(innerWidth, innerHeight) < 600;
+const SOLO = /solo/.test(hash);           // #solo : one bird held in front of the camera, to look at the model
+const N = SOLO ? 1 : arg('n', small ? 6000 : 24000);   // birds; try #n=40000
+const SIZE = Math.cbrt(N / 9000);         // how wide the flock is, against the 9000 birds the rules below were tuned with
+const still = arg('still', 0);            // #still=20 : jump 20 s ahead and hold (for pictures)
+const jump = arg('jump', 0);              // #jump=20 : jump 20 s ahead and fly on
+const SCARE_PX = 70;                      // birds this close to the mouse on screen flee it
+const SHAPE0 = SOLO ? '' : (hash.match(/shape=(\w+)/) || [])[1] || '';   // #shape=heart : start in a shape
+
+// ---- the flock ------------------------------------------------------------
+// Every bird's flight runs in a worker of its own, beside the page, in even steps. The page draws the birds in
+// between the last two steps it has, so they move on smoothly whatever the screen's rate, and the page itself
+// keeps nearly all of each frame for drawing.
+function FLOCK(o, post) {
+  const hash = o.hash, N = o.N, SIZE = o.SIZE;
+  const arg = (name, d) => { const m = hash.match(new RegExp('[#&]' + name + '=([\\d.-]+)')); return m ? +m[1] : d; };
+
+  // Tunable from the address for experiments, e.g. #align=6&cohere=.6
+  const SEE = arg('see', 3);        // furthest a bird looks for its neighbours (also the box size below)
+  const K = 7;                      // how many nearest birds each one follows
+  const TOO_CLOSE = arg('close', 1.5);   // closer than this, birds push apart
+  const ALIGN = arg('align', 5);    // match the neighbours' heading
+  const COHERE = arg('cohere', .9); // drift toward the neighbours' middle
+  const SEPARATE = arg('sep', 14);  // push away from birds that are too close
+  const ROOM = arg('room', 1.05);   // and none comes closer than this (about four fifths of a wingspan): it slips aside
+  const CRUISE = 16, SLOW = 12, FAST = 22;
+
+  // flying: a bird can't slide sideways. It banks, and the bank turns it, so every turn has a radius.
+  const LIFT = arg('lift', 22);     // sideways push per unit of tan(bank)
+  const MAX_BANK = 1.05;            // about 60 degrees
+  const BANK_W = 18;                // the wings tip like a stiff spring: a bank eases in and settles, about a tenth of a second
+  const BANK_RATE = 7;              // radians per second, at most
+  const CLIMB = arg('climb', 14);   // most it can climb or dive, per second per second
+  const PULL = .05;                 // a bird's pull on the air builds up over this long: it can't change it from one instant to the next
+  const WANDER = .8, WANDER_T = .6; // and each one drifts a little on its own, slowly
+
+  // the turning wave
+  const REACT = 0.06;               // a bird copies a startled neighbour this long after it startled ...
+  const WINDOW = 0.08;              // ... if it notices within this window
+  const DODGE = 0.35;               // how long the dodge lasts
+  const FADE = 0.94;                // each bird that passes the dodge on passes on a little less of it
+  const RESTED = 1.4;               // a bird can't startle again until this long after its last dodge
+
+  const pos = new Float32Array(N * 3), vel = new Float32Array(N * 3), roll = new Float32Array(N), rollV = new Float32Array(N);
+  const pull = new Float32Array(N * 3), wan = new Float32Array(N * 3), since = new Float32Array(N).fill(99), esc = new Float32Array(N * 3);
+  const slip1 = new Float32Array(N * 3), slip = new Float32Array(N * 3);     // the slip aside, eased in twice
+  // The flock can be stepped by several workers at once, each its own share of the birds (see share()). Whatever they
+  // must all agree on (where the birds start, the places in a shape) comes from this one seeded sequence.
+  let seed = (o.seed >>> 0) || 1;
+  const rand = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), seed | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const W = o.parts || 1, PART = o.part || 0, MINE0 = Math.floor(PART * N / W), MINE1 = Math.floor((PART + 1) * N / W);   // this worker's birds
+  let mine0 = 0, mine1 = N;          // the birds it steps: all of them until the flock is under way, see share()
+  // each bird's own slow drift: its own sequence (quicker than Math.random), the same in every worker to begin with
+  let ws = ((o.seed >>> 0) ^ 0x9E3779B9) || 1;
+  const wr = () => { ws ^= ws << 13; ws ^= ws >>> 17; ws ^= ws << 5; return (ws >>> 0) * 2.3283064365386963e-10; };
+  for (let i = 0; i < N; i++) {
+    // a loose cloud, all heading roughly the same way
+    const a = rand() * 6.283, r = Math.sqrt(rand()) * 35 * SIZE, h = (rand() - .5) * 16, head = (rand() - .5) * .6;
+    pos[i*3] = Math.cos(a) * r; pos[i*3+1] = h + 15; pos[i*3+2] = Math.sin(a) * r * .6;
+    vel[i*3] = Math.sin(head) * CRUISE; vel[i*3+1] = 0; vel[i*3+2] = Math.cos(head) * CRUISE;
+  }
+  if (o.solo) { pos.set([0, 15, 0]); vel.set([0, 0, CRUISE]); }
+  const RAD = 60 * SIZE;            // a bird this far from the middle heads back in
+  const ROOST = arg('roost', 55) * SIZE;   // the flock wheels over a roost this wide
+  const ALT = 15;                   // and likes this height
+  const VDAMP = arg('vdamp', .3);   // how strongly it levels out
+  const ALTPULL = arg('altpull', .04);
+
+  // Space is cut into small boxes, centred on the flock, so each bird only checks the birds in nearby boxes: first
+  // the 27 around its own, which hold every bird closer than a box, and only if those aren't K birds, the 125 around
+  // it. Each step the birds are sorted by box and their positions copied in that order, so a box's birds sit side by
+  // side in memory, and a row of boxes is one run. Height is the slowest axis, and it wraps round every GY boxes: the
+  // flock is a shallow sheet, and birds that far apart in height only ever cost a few extra checks.
+  const B = 1.5, GX = Math.ceil(200 * Math.max(1, SIZE) / B), GY = 20, HALF = GX * B / 2, LAYER = GX * GX, CELLS = LAYER * GY, RUN = 48;
+  const boxStart = new Int32Array(CELLS + 1), slot = new Int32Array(CELLS), boxOf = new Int32Array(N), inBox = new Int32Array(N);
+  const sx = new Float32Array(N), sy = new Float32Array(N), sz = new Float32Array(N), svx = new Float32Array(N), svy = new Float32Array(N), svz = new Float32Array(N);
+  const steam = new Uint8Array(N), runs = new Int32Array(50);
+  let ox = 0, oy = 0, oz = 0;
+  const cellOf = (v, o) => { const c = Math.floor((v - o + HALF) / B); return c < 0 ? 0 : c >= GX ? GX - 1 : c; };
+  const layerOf = (v, o) => Math.floor((v - o) / B) + 100000;     // a whole number; the layer is this mod GY
+  // the runs of boxes within r boxes of a bird's own (r = 1 or 2) into runs[], their count back. Its own row comes
+  // first and the furthest last: the nearest birds turn up early, so few of the rest get into its nearest K only to
+  // be pushed out again (the same K in the end, whatever the order).
+  const NEAR_FIRST = [0, -1, 1, -2, 2];
+  function around(cx, cy, cz, r) {
+    let nr = 0;
+    const x0 = cx > r ? cx - r : 0, x1 = cx < GX - 1 - r ? cx + r : GX - 1, w = 2 * r + 1;
+    for (let iy = 0; iy < w; iy++) {
+      const layer = (cy + NEAR_FIRST[iy]) % GY;
+      for (let iz = 0; iz < w; iz++) {
+        const bz = cz + NEAR_FIRST[iz]; if (bz < 0 || bz >= GX) continue;
+        const row = GX * (bz + GX * layer), a = boxStart[row + x0], e = Math.min(boxStart[row + x1 + 1], a + RUN);
+        if (e > a) { runs[nr++] = a; runs[nr++] = e; }
+      }
+    }
+    return nr;
+  }
+  // The same, but only the boxes that reach within r of the bird at (fx, fy, fz) inside its own box (r below a box):
+  // packed tight, the birds it needs are all that close, and most of the 27 boxes can't hold any of them.
+  function aroundNear(cx, cy, cz, fx, fy, fz, r) {
+    let nr = 0;
+    const x0 = fx < r && cx > 0 ? cx - 1 : cx, x1 = B - fx < r && cx < GX - 1 ? cx + 1 : cx;
+    const y0 = fy < r ? -1 : 0, y1 = B - fy < r ? 1 : 0, z0 = fz < r ? -1 : 0, z1 = B - fz < r ? 1 : 0;
+    for (let iy = 0; iy < 3; iy++) {
+      const dy = NEAR_FIRST[iy]; if (dy < y0 || dy > y1) continue;
+      const layer = (cy + dy) % GY;
+      for (let iz = 0; iz < 3; iz++) {
+        const dz = NEAR_FIRST[iz]; if (dz < z0 || dz > z1) continue;
+        const bz = cz + dz; if (bz < 0 || bz >= GX) continue;
+        const row = GX * (bz + GX * layer), a = boxStart[row + x0], e = Math.min(boxStart[row + x1 + 1], a + RUN);
+        if (e > a) { runs[nr++] = a; runs[nr++] = e; }
+      }
+    }
+    return nr;
+  }
+  const nd = new Float32Array(K), ni = new Int32Array(K);
+  // A bird looks for its nearest birds afresh only every REFRESH steps (a different third of the flock each step);
+  // in between it keeps the same ones, wherever they are now. Real starlings take about a tenth of a second to react.
+  // kd: how far its K-th nearest was last time it looked (squared), for how far it needs to look next time.
+  const REFRESH = arg('refresh', 3), kn = new Int32Array(N * K), kc = new Uint8Array(N), slotOf = new Int32Array(N), kd = new Float32Array(N).fill(1e9);
+  let stepNo = 0;
+
+  // Every object and list below that will hold fractions holds one from the start. The script engine compiles the
+  // step for the kind of number it has seen in each; a whole number that turns into a fraction later (when the mouse
+  // first comes in, or the first shape) makes it throw all that away and start again, and the flock stalls.
+  const fractions = o => { for (const k in o) if (typeof o[k] === 'number') { const v = o[k]; o[k] = .5; o[k] = v; } return o; };
+  let clock = 0, alarm = 0;
+  const middle = fractions([0, 15, 0]);
+  // the hawk is the mouse: a line from the camera through the cursor, sent by the page with every request
+  const chaser = fractions({ on: 0, ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: -1, r: 11 });
+  const away = fractions([0, 0, 0]);
+
+  // how far a point is from the mouse's line, and the push away from it (into out[]); Infinity when behind the camera
+  function offLine(x, y, z, out) {
+    const wx = x - chaser.ox, wy = y - chaser.oy, wz = z - chaser.oz;
+    const t = wx * chaser.dx + wy * chaser.dy + wz * chaser.dz;
+    if (t <= 0) return Infinity;
+    out[0] = wx - chaser.dx * t; out[1] = wy - chaser.dy * t; out[2] = wz - chaser.dz * t;
+    return Math.sqrt(out[0] * out[0] + out[1] * out[1] + out[2] * out[2]);
+  }
+
+  // Two flocks. Real murmurations break in two and the halves come back together, often head-on,
+  // pouring through each other before they merge. The Clash button does that on purpose:
+  //   1 apart   the flock splits across the view; each half follows only its own birds and wheels over its own roost
+  //   2 charge  the halves turn and fly straight at each other
+  //   3 merge   once they are into each other, every bird follows its nearest birds again, whichever half they came from
+  const team = new Uint8Array(N), teamMid = [fractions([0, 15, 0]), fractions([0, 15, 0])], teamSum = new Float64Array(8), own = new Float64Array(11);
+  const clash = fractions({ phase: 0, t: 0, ax: 1, az: 0, sep: 38 * SIZE, dir: [fractions([1, 0, 0]), fractions([-1, 0, 0])], gap: 0 });
+  function startClash(axX, axZ) {
+    if (clash.phase === 1 || clash.phase === 2) return;
+    clash.phase = 1; clash.t = 0; clash.ax = axX; clash.az = axZ;
+    const side = new Float32Array(N);
+    for (let i = 0; i < N; i++) side[i] = (pos[i*3] - middle[0]) * axX + (pos[i*3+2] - middle[2]) * axZ;
+    const cut = Float32Array.from(side).sort()[N >> 1];     // half the birds each way
+    teamSum.fill(0);
+    for (let i = 0; i < N; i++) {
+      const k = i * 3, s = side[i] - cut, t = s > 0 ? 1 : 0;
+      team[i] = t;
+      teamSum[t*4] += pos[k]; teamSum[t*4+1] += pos[k+1]; teamSum[t*4+2] += pos[k+2]; teamSum[t*4+3]++;
+      // the birds along the cut break first; the wave carries the split through each half
+      if (Math.abs(s) < 3 * SIZE) { since[i] = 0; const g = t ? 1 : -1; esc[k] = g * axX; esc[k+1] = 0; esc[k+2] = g * axZ; }
+    }
+    for (let t = 0; t < 2; t++) for (let c = 0; c < 3; c++) teamMid[t][c] = teamSum[t*4+c] / (teamSum[t*4+3] || 1);
+  }
+
+  // Shapes, on command. A flock can't stop in the air, so a shape is a path the birds keep flying round, level, the
+  // way a real flock wheels:
+  //   round shapes (ball, hourglass, tornado, wave)  every bird circles an upright axis, at its own height and its
+  //                                                   own distance out, so the whole flock turns as one body
+  //   flat shapes (heart, ring, star)                an upright slab facing the camera. At its own height each bird
+  //                                                   laps a long, low loop across the outline with the birds at
+  //                                                   that height: along the front one way, back along the far side
+  //                                                   the other, turning at the outline's edge. From the front the
+  //                                                   streams fill the outline
+  // Each bird gets its place by rank: the lowest birds take the lowest places, the furthest out the outer ones, and
+  // round its path a spot of its own that runs on at cruising speed, the spots evenly spaced. So the shape grows out
+  // of the flock as it is, and fills evenly: a bird ahead of its spot eases off, one behind it hurries. It is drawn
+  // to its spot, and still keeps its room and turns with its neighbours, so it is still a flock, and the mouse still
+  // scatters it.
+  const ROUND = {
+    ball:      { h0: -.9, h1: .9, R: h => Math.sqrt(1 - h * h), inner: .3, hk: 1 },
+    hourglass: { h0: -1, h1: 1, R: h => .32 + .68 * Math.pow(Math.abs(h), 1.6), inner: .45, hk: 1.25 },
+    tornado:   { h0: 0, h1: 1, R: h => .16 + .84 * Math.pow(h, 1.7), inner: .62, hk: 1.9 },
+    wave:      { h0: -1, h1: 1, R: () => 1, inner: .18, hk: .07 },
+  };
+  const STAR = [];
+  for (let k = 0; k < 10; k++) { const a = Math.PI / 2 + k * Math.PI / 5, r = k & 1 ? .5 : 1; STAR.push([Math.cos(a) * r, Math.sin(a) * r - .05]); }
+  const HEART = [];
+  for (let k = 0; k < 240; k++) { const a = k / 240 * 2 * Math.PI, sa = Math.sin(a);
+    HEART.push([16 * sa * sa * sa / 16.5, (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a) + 2.5) / 14.75]); }
+  // an outline's row at height v: where the row crosses its edges, in order, taken in pairs (in, out)
+  const rowOf = P => v => {
+    const xs = [];
+    for (let a = 0, b = P.length - 1; a < P.length; b = a++) { const A = P[a], B_ = P[b];
+      if ((A[1] > v) !== (B_[1] > v)) xs.push((B_[0] - A[0]) * (v - A[1]) / (B_[1] - A[1]) + A[0]); }
+    xs.sort((p, q) => p - q);
+    const iv = []; for (let k = 0; k + 1 < xs.length; k += 2) iv.push([xs[k], xs[k + 1]]);
+    return iv;
+  };
+  const FLAT = {      // the outline, in a square from -1 to 1: at a height, the spans across it that are inside
+    heart: rowOf(HEART),
+    ring: v => { const o = 1 - v * v, i = .62 * .62 - v * v; if (o <= 0) return [];
+      const wo = Math.sqrt(o); if (i <= 0) return [[-wo, wo]]; const wi = Math.sqrt(i); return [[-wo, -wi], [wi, wo]]; },
+    star: rowOf(STAR),
+  };
+  const DENS = .2;                  // birds per cubic unit in a shape: a little looser than the free flock
+  const FORM = fractions({ id: 0, ext: fractions([0, 0, 0]), kind: '', round: false, on: 0, g: 0, t0: 0, cx: 0, cy: ALT, cz: 0, e1x: 1, e1z: 0, e3x: 0, e3z: 1, dir: 1, S: 1, span: 0, amp: 0, wk: 0 });
+  const shY = new Float32Array(N), shA = new Float32Array(N), shB = new Float32Array(N), shD = new Float32Array(N), shP = new Float32Array(N);
+  const qa = new Float32Array(N), qb = new Float32Array(N), qc = new Float32Array(N), tmp = new Float32Array(N);
+  // each value's place among all of them, from 0 to 1 (by a fine histogram, shuffled within each bin)
+  function ranks(vals, out) {
+    let lo = Infinity, hi = -Infinity;
+    for (let i = 0; i < N; i++) { const v = vals[i]; if (v < lo) lo = v; if (v > hi) hi = v; }
+    const NB = 2048, h = new Float64Array(NB + 1), k = (NB - 1) / (hi - lo || 1);
+    for (let i = 0; i < N; i++) h[1 + ((vals[i] - lo) * k | 0)]++;
+    for (let b = 0; b < NB; b++) h[b + 1] += h[b];
+    for (let i = 0; i < N; i++) { const b = (vals[i] - lo) * k | 0; out[i] = (h[b] + rand() * (h[b + 1] - h[b])) / N; }
+  }
+  // where q falls in a rising table from 0 to 1: a fractional index
+  function inverse(cdf, q) {
+    let lo = 0, hi = cdf.length - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cdf[m] <= q) lo = m; else hi = m; }
+    const span = cdf[hi] - cdf[lo]; return lo + (span > 0 ? (q - cdf[lo]) / span : .5);
+  }
+  // a point's place round a lap (a stadium from a to b across, r deep each way), clockwise seen from above:
+  // along the front, round the right end, back along the far side, round the left end
+  function lapAt(u, w, a, b, r) {
+    const l = Math.max(0, b - a - 2 * r), c0 = a + r, c1 = c0 + l;
+    if (u >= c0 && u <= c1) return w >= 0 ? u - c0 : l + Math.PI * r + (c1 - u);
+    if (u > c1) return l + r * (Math.PI / 2 - Math.atan2(w, u - c1));
+    let d = -Math.PI / 2 - Math.atan2(w, u - c0); if (d < 0) d += 2 * Math.PI;
+    return 2 * l + Math.PI * r + r * d;
+  }
+  function setForm(name, turn) {
+    const F = FORM;
+    F.id++;
+    if (!ROUND[name] && !FLAT[name]) { F.on = 0; return; }        // free: the flock lets go of the shape, slowly
+    clash.phase = 0;
+    F.kind = name; F.round = !!ROUND[name]; F.on = 1; F.g = 0; F.t0 = clock;
+    F.cx = middle[0]; F.cz = middle[2];
+    // the flat shapes face the camera: e1 runs across the screen, e3 toward the camera
+    F.e1x = Math.cos(turn); F.e1z = -Math.sin(turn); F.e3x = Math.sin(turn); F.e3z = Math.cos(turn);
+    const want = N / DENS;
+    for (let i = 0; i < N; i++) tmp[i] = pos[i*3+1];
+    ranks(tmp, qa);
+    if (F.round) {
+      const P = ROUND[name], M = 256, cdf = new Float64Array(M + 1);
+      for (let m = 0; m < M; m++) { const R = P.R(P.h0 + (m + .5) / M * (P.h1 - P.h0)); cdf[m + 1] = cdf[m] + R * R; }
+      const I = cdf[M] * (P.h1 - P.h0) / M, in2 = P.inner * P.inner;
+      for (let m = 1; m <= M; m++) cdf[m] /= cdf[M];
+      const S = F.S = Math.cbrt(want / (Math.PI * P.hk * (1 - in2) * I)), Hs = S * P.hk;
+      F.cy = name === 'tornado' ? middle[1] - Hs * .5 : middle[1];      // round the flock's own height, so no bird climbs far
+      F.ext = [S, Hs * (P.h1 - P.h0) / 2, S];         // half its width, height and depth, for the camera
+      F.amp = .13 * S; F.wk = 2 * Math.PI / (.42 * S);
+      if (name === 'wave') F.ext[1] += F.amp;
+      for (let i = 0; i < N; i++) { const dx = pos[i*3] - F.cx, dz = pos[i*3+2] - F.cz; tmp[i] = dx * dx + dz * dz; }
+      ranks(tmp, qb);
+      let spin = 0;
+      for (let i = 0; i < N; i++) {
+        const h = P.h0 + inverse(cdf, qa[i]) / M * (P.h1 - P.h0), k = i * 3;
+        shY[i] = F.cy + h * Hs;
+        shA[i] = Math.max(8, P.R(h) * S * Math.sqrt(in2 + (1 - in2) * qb[i]));     // never a circle tighter than it can turn
+        shB[i] = h;
+        spin += (pos[k] - F.cx) * vel[k+2] - (pos[k+2] - F.cz) * vel[k];
+      }
+      F.dir = spin >= 0 ? 1 : -1;         // the way most of the flock is turning already
+      for (let i = 0; i < N; i++) tmp[i] = Math.atan2(pos[i*3+2] - F.cz, pos[i*3] - F.cx);
+      ranks(tmp, qc);
+      for (let i = 0; i < N; i++) shP[i] = -Math.PI + 2 * Math.PI * qc[i];
+    } else {
+      // the outline's rows: at each height, the spans across it that are inside
+      const rowAt = FLAT[name], RV = 160, rows = [], cdf = new Float64Array(RV + 1);
+      for (let j = 0; j < RV; j++) {
+        const iv = rowAt(-1 + (j + .5) / RV * 2);
+        let w = 0; for (const x of iv) w += x[1] - x[0];
+        rows.push(iv); cdf[j + 1] = cdf[j] + w;
+      }
+      const A = cdf[RV] * 2 / RV;
+      for (let j = 1; j <= RV; j++) cdf[j] /= cdf[RV];
+      const D0 = 7, D1 = 7 + 6 * Math.max(1, SIZE);                 // the laps' half-widths, front to back: wide enough to turn
+      const S = F.S = Math.sqrt(want / (2 * (D1 - D0) * A));
+      F.cy = middle[1]; F.ext = [S, S, D1];
+      for (let i = 0; i < N; i++) tmp[i] = (pos[i*3] - F.cx) * F.e1x + (pos[i*3+2] - F.cz) * F.e1z;
+      ranks(tmp, qb);               // where there are two spans (the heart's lobes), the birds on the left take the left one
+      for (let i = 0; i < N; i++) tmp[i] = Math.abs((pos[i*3] - F.cx) * F.e3x + (pos[i*3+2] - F.cz) * F.e3z);
+      ranks(tmp, qc);
+      let flow = 0;
+      for (let i = 0; i < N; i++) {
+        const fj = inverse(cdf, qa[i]); let j = Math.min(RV - 1, fj | 0);
+        for (let d = 1; !rows[j].length && d < RV; d++) j = rows[Math.min(RV - 1, j + d)].length ? Math.min(RV - 1, j + d) : Math.max(0, j - d);
+        const iv = rows[j];
+        shY[i] = F.cy + (-1 + fj / RV * 2) * S;
+        let tot = 0; for (const x of iv) tot += x[1] - x[0];
+        let pick = qb[i] * tot, a0 = iv[0][0], b0 = iv[0][1];
+        for (const x of iv) { a0 = x[0]; b0 = x[1]; if (pick <= b0 - a0) break; pick -= b0 - a0; }
+        shA[i] = a0 * S; shB[i] = b0 * S; shD[i] = D0 + (D1 - D0) * qc[i];
+        const k = i * 3; flow += vel[k] * F.e1x + vel[k+2] * F.e1z;
+      }
+      F.dir = flow >= 0 ? 1 : -1;         // the front laps carry on the way the flock is going
+      for (let i = 0; i < N; i++) {
+        const rx = pos[i*3] - F.cx, rz = pos[i*3+2] - F.cz, a = shA[i], b = shB[i], r = Math.min(shD[i], (b - a) * .5);
+        tmp[i] = lapAt(rx * F.e1x + rz * F.e1z, rx * F.e3x + rz * F.e3z, a, b, r) / (2 * Math.max(0, b - a - 2 * r) + 2 * Math.PI * r);
+      }
+      ranks(tmp, qc);
+      for (let i = 0; i < N; i++) { const a = shA[i], b = shB[i], r = Math.min(shD[i], (b - a) * .5); shP[i] = qc[i] * (2 * Math.max(0, b - a - 2 * r) + 2 * Math.PI * r); }
+    }
+  }
+
+  function step(dt) {
+    clock += dt; stepNo++;
+    if (clash.phase) {
+      clash.t += dt;
+      const gx = teamMid[1][0] - teamMid[0][0], gy = teamMid[1][1] - teamMid[0][1], gz = teamMid[1][2] - teamMid[0][2];
+      clash.gap = Math.sqrt(gx*gx + gy*gy + gz*gz);
+      if (clash.phase === 1 && clash.t > 7) { clash.phase = 2; clash.t = 0; }
+      else if (clash.phase === 2) {
+        // each half aims at the other's middle, and holds that line for the last stretch
+        if (clash.gap > 30 * SIZE) {
+          const l = clash.gap + 1e-3, up = Math.max(-.25, Math.min(.25, gy / l));
+          clash.dir[1] = [-gx / l, -up, -gz / l]; clash.dir[0] = [gx / l, up, gz / l];
+        }
+        if (clash.gap < 14 * SIZE || clash.t > 9) { clash.phase = 3; clash.t = 0; }
+      }
+      else if (clash.phase === 3 && clash.t > 8) clash.phase = 0;
+    }
+    const gather = clash.phase === 3 ? 1 - clash.t / 8 : 0;     // after the crash, both halves crowd into one
+    if (FORM.kind) {                // a shape comes on over two seconds and lets go over two
+      FORM.g = Math.max(0, Math.min(1, FORM.g + (FORM.on ? dt / 1.2 : -dt / 2)));
+      if (!FORM.on && !FORM.g) FORM.kind = '';
+    }
+    const fg = FORM.kind ? FORM.g * FORM.g * (3 - 2 * FORM.g) : 0, free = 1 - fg;
+    const apart = clash.phase === 1 || clash.phase === 2;
+    teamSum.fill(0);
+
+    // sort the birds into their boxes
+    ox = middle[0]; oy = middle[1]; oz = middle[2];
+    boxStart.fill(0);
+    for (let i = 0; i < N; i++) {
+      const b = cellOf(pos[i*3], ox) + GX * (cellOf(pos[i*3+2], oz) + GX * (layerOf(pos[i*3+1], oy) % GY));
+      boxOf[i] = b; boxStart[b + 1]++;
+      since[i] += dt;
+    }
+    for (let b = 0; b < CELLS; b++) boxStart[b + 1] += boxStart[b];
+    slot.set(boxStart.subarray(0, CELLS));                  // box b holds slots boxStart[b] .. boxStart[b+1]
+    for (let i = 0; i < N; i++) {
+      const s = slot[boxOf[i]]++, k = i * 3;
+      inBox[s] = i; slotOf[i] = s; sx[s] = pos[k]; sy[s] = pos[k+1]; sz[s] = pos[k+2]; svx[s] = vel[k]; svy[s] = vel[k+1]; svz[s] = vel[k+2]; steam[s] = team[i];
+    }
+
+    const t = clock;
+    // the roost drifts slowly, so the wheeling never settles into one loop
+    const rx = Math.sin(t * .05) * 35 * SIZE, rz = Math.sin(t * .037 + 2) * 35 * SIZE;
+
+    // alarm: rises while the mouse is in the flock; the flock packs tight
+    const near = chaser.on > .2 && offLine(middle[0], middle[1], middle[2], away) < 45 * SIZE;
+    alarm += ((near ? 1 : 0) - alarm) * Math.min(1, dt * (near ? 2.5 : .5));
+    const cohere = COHERE * (1 + 2.5 * alarm), close = TOO_CLOSE * (1 - .4 * alarm), close2 = close * close, inv2 = 1 / close2;
+    const see2 = SEE * SEE, scare = chaser.r, room2 = ROOM * ROOM;
+    const take = 1 - Math.exp(-dt / PULL), we = Math.exp(-dt / WANDER_T), wk = WANDER * Math.sqrt(12 * (1 - we * we)), ease = 1 - Math.exp(-dt / .025);
+    const bw = BANK_W * dt, bden = 1 / (1 + 2 * bw + bw * bw);
+    let mx = 0, my = 0, mz = 0;
+
+    const m0 = mine0, m1 = mine1;
+    for (let si = 0; si < N; si++) {
+      const i = inBox[si]; if (i < m0 || i >= m1) continue;       // another worker's bird
+      const k = i * 3, x = sx[si], y = sy[si], z = sz[si], ti = steam[si];
+      let vx = svx[si], vy = svy[si], vz = svz[si];
+      let n = 0, ux = 0, uy = 0, uz = 0, cx_ = 0, cy_ = 0, cz_ = 0;
+      if ((i + stepNo) % REFRESH && kc[i]) {
+        // the same neighbours as last time, where they are now
+        for (let m = 0, kk = i * K, c = kc[i]; m < c; m++) {
+          const s = slotOf[kn[kk + m]], ex = sx[s] - x, ey = sy[s] - y, ez = sz[s] - z, d2 = ex*ex + ey*ey + ez*ez;
+          if (d2 < close2 && d2 > 1e-6) {
+            const q = 1 - d2 * inv2, f = 1.6 * q * q / d2; ux -= ex * f; uy -= ey * f; uz -= ez * f;
+            if (d2 < room2) { const d = Math.sqrt(d2), u = 1 - d / ROOM, g = ROOM * u * u / ((u + .1) * d); cx_ -= ex * g; cy_ -= ey * g; cz_ -= ez * g; }
+          }
+          ni[n++] = s;
+        }
+      } else {
+      const cx = cellOf(x, ox), cy = layerOf(y, oy), cz = cellOf(z, oz);
+      // first only as far as it needs: every bird too close, and its K nearest as far off as they were last time and a
+      // little more. If its K nearest turn out to be further than that, it looks again the usual way, so it ends up
+      // with the same birds either way.
+      const look = Math.max(close, 1.15 * Math.sqrt(kd[i])), first = look < B ? 0 : 1;
+      for (let reach = first; reach <= 2; reach++) {
+      if (reach === 1 && first === 0) { if (n >= K && nd[K - 1] <= look * look) break; n = 0; ux = uy = uz = cx_ = cy_ = cz_ = 0; }
+      if (reach === 2) { if (n >= K) break; n = 0; ux = uy = uz = cx_ = cy_ = cz_ = 0; }      // too few close by: look further
+      const nr = reach ? around(cx, cy, cz, reach)
+        : aroundNear(cx, cy, cz, x - ox + HALF - cx * B, y - oy - Math.floor((y - oy) / B) * B, z - oz + HALF - cz * B, look);
+      for (let r = 0; r < nr; r += 2) for (let s = runs[r], e = runs[r + 1]; s < e; s++) {
+        if (s === si) continue;
+        const ex = sx[s] - x, ey = sy[s] - y, ez = sz[s] - z, d2 = ex*ex + ey*ey + ez*ez;
+        if (d2 > see2 || d2 < 1e-6) continue;
+        // too close: a push that grows smoothly from nothing at the edge, so a neighbour passing the edge doesn't jolt it
+        if (d2 < close2) {
+          const q = 1 - d2 * inv2, f = 1.6 * q * q / d2; ux -= ex * f; uy -= ey * f; uz -= ez * f;
+          if (d2 < room2) { const d = Math.sqrt(d2), u = 1 - d / ROOM, g = ROOM * u * u / ((u + .1) * d); cx_ -= ex * g; cy_ -= ey * g; cz_ -= ez * g; }   // how far inside its room, gently at first
+        }
+        if (apart && steam[s] !== ti) continue;       // while split, a bird follows only its own half
+        // keep the K nearest, sorted
+        if (n < K || d2 < nd[K - 1]) {
+          let p = n < K ? n++ : K - 1;
+          while (p > 0 && nd[p - 1] > d2) { nd[p] = nd[p - 1]; ni[p] = ni[p - 1]; p--; }
+          nd[p] = d2; ni[p] = s;
+        }
+      }
+      }
+      kc[i] = n; kd[i] = n >= K ? nd[K - 1] : 1e9; for (let m = 0, kk = i * K; m < n; m++) kn[kk + m] = inBox[ni[m]];
+      }
+
+      // what the bird would like to do ...
+      let ax = 0, ay = 0, az = 0, startle = -1;
+      if (n) {
+        let ax_ = 0, ay_ = 0, az_ = 0, spx = 0, spy = 0, spz = 0;
+        for (let m = 0; m < n; m++) {
+          const s = ni[m], j = inBox[s], q = j * 3;
+          ax_ += svx[s]; ay_ += svy[s]; az_ += svz[s];
+          spx += sx[s] - x; spy += sy[s] - y; spz += sz[s] - z;
+          const sj = since[j];
+          if (sj > REACT && sj < REACT + WINDOW && esc[q] * esc[q] + esc[q+1] * esc[q+1] + esc[q+2] * esc[q+2] > .03) startle = j;
+        }
+        const inv = 1 / n;
+        ax = (ax_ * inv - vx) * ALIGN + spx * inv * cohere + ux * SEPARATE;
+        ay = (ay_ * inv - vy) * ALIGN + spy * inv * cohere + uy * SEPARATE;
+        az = (az_ * inv - vz) * ALIGN + spz * inv * cohere + uz * SEPARATE;
+      }
+      let ex, ez, d;
+      if (clash.phase === 2) {
+        // charge: each half flies straight along the line between the two halves, at the other one
+        const w = clash.dir[ti];
+        ax += (w[0] * CRUISE - vx) * 1.6; ay += (w[1] * CRUISE - vy) * 1.6; az += (w[2] * CRUISE - vz) * 1.6;
+      } else {
+        // wheel over the roost: outside it, turn back toward it. Split, each half has its own, off to its side.
+        let wx = rx, wz = rz, wide = ROOST;
+        if (apart) { const s = ti ? 1 : -1; wx += s * clash.ax * clash.sep; wz += s * clash.az * clash.sep; wide = ROOST * .45; }
+        ex = wx - x; ez = wz - z; d = Math.sqrt(ex*ex + ez*ez) + 1e-3;
+        if (d > wide) { const f = Math.min((d - wide) * .3, 14) * free / d; ax += ex * f; az += ez * f; }
+      }
+      ay += (ALT - y) * ALTPULL * free;
+      if (y < ALT - 25) ay += (ALT - 25 - y) * 2 * free;
+      // a bird that drifts far out, or is nearly alone, heads back to the middle (of its own half, while split)
+      const mid = apart ? teamMid[ti] : middle, far = apart ? RAD * .8 : RAD;
+      ex = mid[0] - x; let ey = mid[1] - y; ez = mid[2] - z; d = Math.sqrt(ex*ex + ey*ey + ez*ez) + 1e-3;
+      const back = ((d > far ? (d - far) * .3 : 0) + (n < 3 ? 12 : 0) + (alarm * .35 + gather * .25) * Math.min(d, 30)) * free;   // under attack, everyone heads for the middle
+      ax += ex / d * back; ay += ey / d * back; az += ez / d * back;
+
+      // in a shape: toward its own path, and along it at cruising speed
+      let hurry = 0;
+      if (fg) {
+        const F = FORM, rx = x - F.cx, rz = z - F.cz;
+        let px, py = shY[i], pz, tx, ty = 0, tz;
+        if (F.round) {
+          let ox_ = 0, oz_ = 0;
+          if (F.kind === 'tornado') { const s = F.S * .18 * shB[i]; ox_ = Math.sin(t * .3 + shB[i] * 2.4) * s; oz_ = Math.cos(t * .23 + shB[i] * 2) * s; }   // the funnel sways, more at the top
+          const R = shA[i], th = shP[i] + F.dir * CRUISE / R * (t - F.t0), nx = Math.cos(th), nz = Math.sin(th);
+          px = F.cx + ox_ + nx * R; pz = F.cz + oz_ + nz * R;
+          tx = -nz * F.dir * CRUISE; tz = nx * F.dir * CRUISE;
+          if (F.kind === 'wave') { const ph = F.wk * R - 1.2 * t; py += F.amp * Math.sin(ph); ty = -F.amp * 1.2 * Math.cos(ph); }   // ripples running outward
+        } else {
+          // its spot round its lap: the straights, and the two ends, each half a circle
+          const a = shA[i], b = shB[i], r = Math.min(shD[i], (b - a) * .5), l = Math.max(0, b - a - 2 * r), half = Math.PI * r, lap = 2 * (l + half);
+          const go = r < 8.5 ? Math.max(SLOW + .5, Math.sqrt(30 * r)) : CRUISE;     // a narrow lap is flown slower, to turn tighter
+          let q = (shP[i] + F.dir * go * (t - F.t0)) % lap; if (q < 0) q += lap;
+          let pu, pw, du, dw;
+          if (q < l) { pu = a + r + q; pw = r; du = 1; dw = 0; }
+          else if (q < l + half) { const f = Math.PI / 2 - (q - l) / r, cf = Math.cos(f), sf = Math.sin(f); pu = a + r + l + r * cf; pw = r * sf; du = sf; dw = -cf; }
+          else if (q < 2 * l + half) { pu = a + r + l - (q - l - half); pw = -r; du = -1; dw = 0; }
+          else { const f = -Math.PI / 2 - (q - 2 * l - half) / r, cf = Math.cos(f), sf = Math.sin(f); pu = a + r + r * cf; pw = r * sf; du = sf; dw = -cf; }
+          const sp_ = F.dir * go;
+          px = F.cx + F.e1x * pu + F.e3x * pw; pz = F.cz + F.e1z * pu + F.e3z * pw;
+          tx = sp_ * (F.e1x * du + F.e3x * dw); tz = sp_ * (F.e1z * du + F.e3z * dw);
+        }
+        // the way it wants to fly: along its path, and back toward it, the more the further off it is; climbing gently
+        // far off, it hurries: up to a third faster, climbing steeper, turning harder, as a bird does to catch up
+        let wx = tx + (px - x) * 1.5, wy = ty + (py - y) * 1.5, wz = tz + (pz - z) * 1.5;
+        const off = Math.min(1, Math.max(0, (Math.abs(px - x) + Math.abs(py - y) + Math.abs(pz - z) - 8) / 30)), climb = 9 + 6 * off, top = FAST - 2 + 7 * off;
+        hurry = off * fg;
+        wy = wy > climb ? climb : wy < -climb ? -climb : wy;
+        const wl = Math.sqrt(wx * wx + wy * wy + wz * wz) + 1e-6, ws = (wl < SLOW + .5 ? SLOW + .5 : wl > top ? top : wl) / wl;
+        const gx = (wx * ws - vx) * 2.2, gy = (wy * ws - vy) * 2.2, gz = (wz * ws - vz) * 2.2;
+        const cap = 28 + 14 * off, gl = Math.sqrt(gx * gx + gy * gy + gz * gz), m = fg * (gl > cap ? cap / gl : 1);
+        ax += gx * m; ay += gy * m; az += gz * m;
+      }
+
+      // the mouse: birds close to it flee sideways off its line and start a wave; the rest pass the dodge along
+      if (chaser.on > .2) {
+        d = offLine(x, y, z, away);
+        if (d < scare) {
+          d += 1e-3; ex = away[0]; ey = away[1]; ez = away[2];
+          const f = (1 - d / scare) * 70 * chaser.on / d; ax += ex * f; ay += ey * f; az += ez * f;
+          if (since[i] > RESTED) { since[i] = 0; esc[k] = ex / d; esc[k+1] = ey / d * .6; esc[k+2] = ez / d; }
+        }
+      }
+      if (startle >= 0 && since[i] > RESTED) {
+        since[i] = 0; const q = startle * 3; esc[k] = esc[q] * FADE; esc[k+1] = esc[q+1] * FADE; esc[k+2] = esc[q+2] * FADE;
+      }
+      // the dodge comes on fast but not in an instant, and fades out
+      const u = since[i] / DODGE, rise = u < .12 ? u / .12 : 1, dodging = u < 1 ? (1 - u) * rise * rise * (3 - 2 * rise) : 0;
+      if (dodging) { const f = 30 * dodging; ax += esc[k] * f; ay += esc[k+1] * f; az += esc[k+2] * f; }
+      // its own slow drift
+      wan[k] = wan[k] * we + (wr() - .5) * wk; wan[k+1] = wan[k+1] * we + (wr() - .5) * wk * .35; wan[k+2] = wan[k+2] * we + (wr() - .5) * wk;
+      ax += wan[k]; ay += wan[k+1]; az += wan[k+2];
+      // and what it does about it builds up over a moment
+      ax = pull[k] += (ax - pull[k]) * take; ay = pull[k+1] += (ay - pull[k+1]) * take; az = pull[k+2] += (az - pull[k+2]) * take;
+
+      // ... and what its wings let it do
+      let sp = Math.sqrt(vx*vx + vy*vy + vz*vz) + 1e-6;
+      const fx = vx / sp, fy = vy / sp, fz = vz / sp;
+      let lx = fz, lz = -fx; const ll = Math.sqrt(lx*lx + lz*lz) + 1e-6; lx /= ll; lz /= ll;   // level "left" of the heading
+      // every limit below is reached gently (x / sqrt(1 + (x / limit)²)), not hit: a bird pressed against a hard limit
+      // jolts the moment it reaches it and again when it comes off it
+      const want0 = Math.atan((ax * lx + az * lz) / LIFT), want = want0 / Math.sqrt(1 + (want0 / MAX_BANK) ** 2);
+      // the bank: a stiff, well-damped spring toward the bank it wants (stepped so it stays steady at any step)
+      let bank = roll[i], bv = (rollV[i] + BANK_W * bw * (want - bank)) * bden;
+      bv /= Math.sqrt(1 + (bv / BANK_RATE) ** 2);
+      bank += bv * dt;
+      if (bank > MAX_BANK) { bank = MAX_BANK; if (bv > 0) bv = 0; } else if (bank < -MAX_BANK) { bank = -MAX_BANK; if (bv < 0) bv = 0; }
+      roll[i] = bank; rollV[i] = bv;
+      const turn = LIFT * Math.tan(bank);
+      const cruise = CRUISE + 4 * dodging;
+      const push = ax * fx + ay * fy + az * fz, lift = ay - vy * VDAMP;
+      const ahead = (cruise - sp) * .8 + push / Math.sqrt(1 + (push / 5) ** 2);
+      const climb = lift / Math.sqrt(1 + (lift / CLIMB) ** 2);
+      vx += (lx * turn + fx * ahead) * dt;
+      vy += (climb + fy * ahead) * dt;
+      vz += (lz * turn + fz * ahead) * dt;
+      sp = Math.sqrt(vx*vx + vy*vy + vz*vz) + 1e-6;
+      const top = FAST + 5 * Math.max(dodging, hurry), hi = top - 2, lo = SLOW + 1;
+      const keep = sp > hi ? hi + 2 * (sp - hi) / Math.sqrt(4 + (sp - hi) ** 2) : sp < lo ? lo - (lo - sp) / Math.sqrt(1 + (lo - sp) ** 2) : sp;
+      vx *= keep / sp; vy *= keep / sp; vz *= keep / sp;
+      vel[k] = vx; vel[k+1] = vy; vel[k+2] = vz;
+      // right up against another bird it slips aside a little, more the deeper in, so two birds never pass through
+      // each other. It only moves the bird, not its heading; it starts from nothing at the edge of its room, tops out
+      // smoothly, and comes and goes over a few hundredths of a second, so the bird's path never jolts.
+      const l = Math.sqrt(cx_*cx_ + cy_*cy_ + cz_*cz_), m = 8 / (1 + 2 * l);
+      const s1x = slip1[k] += (cx_ * m - slip1[k]) * ease, s1y = slip1[k+1] += (cy_ * m - slip1[k+1]) * ease, s1z = slip1[k+2] += (cz_ * m - slip1[k+2]) * ease;
+      const px = vx + (slip[k] += (s1x - slip[k]) * ease), py = vy + (slip[k+1] += (s1y - slip[k+1]) * ease), pz = vz + (slip[k+2] += (s1z - slip[k+2]) * ease);
+      pos[k] = x + px * dt; pos[k+1] = y + py * dt; pos[k+2] = z + pz * dt;
+      mx += x; my += y; mz += z;
+      teamSum[ti*4] += x; teamSum[ti*4+1] += y; teamSum[ti*4+2] += z; teamSum[ti*4+3]++;
+    }
+    own[0] = mx; own[1] = my; own[2] = mz; for (let q = 0; q < 8; q++) own[3 + q] = teamSum[q];
+    if (m1 - m0 === N) settle(own);           // otherwise once every worker's share is in, see merge()
+  }
+  // the flock's middle, and each half's, from the sums over the birds
+  function settle(s) {
+    middle[0] = s[0] / N; middle[1] = s[1] / N; middle[2] = s[2] / N;
+    for (let t = 0; t < 2; t++) for (let c = 0; c < 3; c++) teamMid[t][c] = s[3 + t*4 + c] / (s[3 + t*4 + 3] || 1);
+  }
+
+  // The step: a sixtieth of a second, longer if this machine can't keep up with that, so the flock never falls
+  // behind the clock. The page hears the flock after every step, in a buffer it hands back, and `done` with the last
+  // step it asked for: steps the page never saw would leave longer gaps in its curve, where the birds change pace.
+  const STEPS = [1 / 60, 1 / 45, 1 / 30, 1 / 24, 1 / 20];
+  let H = 0, cost = 0;
+  const pool = [];
+  function send(n, ms, done) {
+    if (PART) return;                          // only the first worker talks to the page
+    const buf = pool.pop() || new Float32Array(N * 7);
+    buf.set(pos, 0); buf.set(vel, N * 3); buf.set(roll, N * 6);
+    post({ t: clock, buf, middle: middle.slice(), phase: clash.phase, H: STEPS[H], ms: n ? ms / n : cost, form: FORM.id, ext: FORM.on ? FORM.ext : null, done }, [buf.buffer]);
+  }
+  // Before anything is shown, a few of the birds fly through what the flock will meet later: a startled neighbour,
+  // the mouse, every shape and letting go of it. The script engine compiles the step for what it has seen it do; the
+  // first time it meets something new it throws that away and starts again, slowly, and for a tenth of a second the
+  // flock falls behind and the birds stall. Met here, that happens before there is anything to see. The rest of the
+  // flock waits, and is put back as it was. Every worker does the same, so they still agree.
+  if (!o.solo && !o.still && N > 100) {
+    const FORM0 = { ...FORM }, since0 = since.slice(), esc0 = esc.slice(), clock0 = clock, few = 40;
+    const fly = (n, mouse) => { for (let s = 0; s < n; s++) {
+      Object.assign(chaser, mouse ? { on: 1, ox: middle[0] + .5, oy: middle[1] + .5, oz: middle[2] + 80.5, dx: .003, dy: .002, dz: -.99999, r: 1e3 } : { on: 0 });
+      step(1 / 60);
+    } };
+    mine0 = 0; mine1 = few;
+    fly(3);
+    for (let i = few; i < N; i++) { since[i] = REACT + .005; esc[i*3] = .5; }       // every neighbour just startled
+    fly(2);
+    for (let i = 0; i < few; i++) since[i] = 99;
+    fly(4, true); fly(2);
+    for (const form of ['ball', 'heart', 'tornado', 'ring', 'wave', 'star', 'hourglass']) { setForm(form, .3); fly(2); fly(2, true); }
+    setForm('free', 0); fly(2);
+    since.set(since0); esc.set(esc0); Object.assign(FORM, FORM0); clock = clock0; alarm = 0; chaser.on = 0;
+    mine0 = 0; mine1 = N;
+  }
+  if (o.shape) setForm(o.shape, o.turn || 0);
+  const ahead = (o.still || o.jump) * 30;
+  for (let s = 0; s < ahead; s++) step(1 / 30);       // every worker the whole flock, the same way, so they still agree
+  mine0 = MINE0; mine1 = MINE1;
+  send(0, 0, true);
+
+  // Several workers: each steps its own share of the birds, reading every bird as they all were when the step began,
+  // then sends its share to all the others; the step is done when every share is in. The first worker talks to the
+  // page: it tells the others when to step and about shapes, and sends the page the whole flock.
+  const peers = o.peers || [], spare = peers.map(() => []), inbox = new Map(), parts = new Float64Array(11 * W), total = new Float64Array(11);
+  const orders = [];
+  let busy = false;
+  function share() {
+    const c = mine1 - mine0;
+    for (let p = 0; p < W; p++) {
+      if (p === PART) continue;
+      const buf = spare[p].pop() || new Float32Array(11 * c);
+      buf.set(pos.subarray(mine0 * 3, mine1 * 3), 0); buf.set(vel.subarray(mine0 * 3, mine1 * 3), 3 * c);
+      buf.set(roll.subarray(mine0, mine1), 6 * c); buf.set(since.subarray(mine0, mine1), 7 * c); buf.set(esc.subarray(mine0 * 3, mine1 * 3), 8 * c);
+      peers[p].postMessage({ no: stepNo, part: PART, buf, sums: own }, [buf.buffer]);
+    }
+    busy = true; merge();
+  }
+  function merge() {
+    const box = inbox.get(stepNo);
+    if (!busy || !box || box.length < W - 1) return;
+    inbox.delete(stepNo);
+    parts.set(own, PART * 11);
+    for (const m of box) {
+      const a = Math.floor(m.part * N / W), c = Math.floor((m.part + 1) * N / W) - a, buf = m.buf;
+      pos.set(buf.subarray(0, 3 * c), a * 3); vel.set(buf.subarray(3 * c, 6 * c), a * 3);
+      roll.set(buf.subarray(6 * c, 7 * c), a); since.set(buf.subarray(7 * c, 8 * c), a); esc.set(buf.subarray(8 * c, 11 * c), a * 3);
+      parts.set(m.sums, m.part * 11);
+      peers[m.part].postMessage({ back: buf }, [buf.buffer]);          // for its next share
+    }
+    // added up in the same order in every worker, so they all get the very same middle
+    total.fill(0);
+    for (let p = 0; p < W; p++) for (let q = 0; q < 11; q++) total[q] += parts[p * 11 + q];
+    settle(total);
+    busy = false;
+    if (PART === 0) stepped(); else while (!busy && orders.length) obey(orders.shift());
+  }
+  peers.forEach((port, p) => { if (port) port.onmessage = e => {
+    const m = e.data;
+    if (m.back) spare[p].push(m.back);
+    else if (m.buf) { let box = inbox.get(m.no); if (!box) inbox.set(m.no, box = []); box.push(m); merge(); }
+    else if (busy) orders.push(m); else obey(m);
+  }; });
+  const tell = m => { for (let p = 1; p < W; p++) peers[p].postMessage(m); };
+  function obey(m) {                // the others: the first worker's orders, in turn
+    clock = m.clock;
+    if (m.clash) { startClash(m.clash[0], m.clash[1]); FORM.on = 0; FORM.kind = ''; FORM.g = 0; }
+    if (m.form) setForm(m.form, m.turn || 0);
+    if (m.step) { Object.assign(chaser, m.chaser); step(m.step); share(); }
+  }
+
+  // the first worker: the page asks for the flock up to a time, a step at a time
+  let req = null, n = 0, ms = 0, t0 = 0;
+  const later = [];
+  const more = () => clock + STEPS[H] * .5 <= req.go && n < 4;
+  function next() {
+    if (!more()) return answer();
+    t0 = performance.now();
+    if (W > 1) { tell({ step: STEPS[H], clock, chaser }); step(STEPS[H]); share(); }
+    else { step(STEPS[H]); stepped(); }
+  }
+  function stepped() {
+    ms += performance.now() - t0; n++;
+    if (more()) { send(n, ms, false); next(); } else answer();
+  }
+  function answer() {
+    if (clock + STEPS[H] * .5 <= req.go) clock = req.go;          // far behind (the tab was away): let that time go
+    if (n) {
+      cost += (ms / n - cost) * .1;
+      const h = STEPS[H] * 1000;
+      // a longer step only when a sixtieth truly can't be kept up: past about a fiftieth of a second the flock's quick
+      // turns start to ring from step to step, and the birds' paths shake
+      if (cost > h * .9 && H < STEPS.length - 1) H++;
+      else if (H > 0 && cost < STEPS[H - 1] * 1000 * .75) H--;
+    }
+    req = null;
+    send(n, ms, true);
+    while (!req && later.length) receive(later.shift());
+  }
+  function receive(m) {
+    if (m.give) { for (const b of m.give) if (b.length === N * 7) pool.push(b); m.give = null; }
+    if (req) { if (m.clash || m.form || m.go != null) later.push(m); return; }      // in the middle of a request: after it
+    if (m.clash) { startClash(m.clash[0], m.clash[1]); FORM.on = 0; FORM.kind = ''; FORM.g = 0; if (W > 1) tell({ clash: m.clash, clock }); }
+    if (m.form) { setForm(m.form, m.turn || 0); if (W > 1) tell({ form: m.form, turn: m.turn, clock }); }
+    if (m.go == null) return;
+    Object.assign(chaser, m.chaser);
+    n = 0; ms = 0;
+    if (o.solo || o.still) { send(0, 0, true); return; }
+    req = m; next();
+  }
+  return receive;
+}
+
+// The page's side of the flock: the birds as drawn, in between the last two steps from the worker.
+// Positions follow a curve through both steps that leaves each one at its own speed, so a bird's path has no
+// corners where one step meets the next.
+const pos = new Float32Array(N * 3), vel = new Float32Array(N * 3), roll = new Float32Array(N), phase = new Float32Array(N);
+for (let i = 0; i < N; i++) phase[i] = Math.random() * 6.283;
+const middle = [0, 15, 0];
+const clash = { phase: 0, sep: 38 * SIZE };
+const chaser = { on: 0, ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: -1, r: 11 };
+let clock = 0;                      // the flock's time, as drawn
+const sim = { snaps: [], spare: [], waiting: false, ready: false, lag: 1 / 30, lagT: 1 / 30, lagV: 0, H: 1 / 60, ms: 0, form: 0, send: null, onReady: null, worker: false, parts: 1 };
+function onSnap(m) {
+  const S = sim.snaps;
+  if (S.length && m.t <= S[S.length - 1].t + 1e-6) sim.spare.push(m.buf);      // no step taken: nothing new
+  else S.push({ t: m.t, buf: m.buf, mid: m.middle });
+  clash.phase = m.phase; sim.H = m.H; sim.ms = m.ms; if (m.done) sim.waiting = false;
+  if (m.form !== sim.form) { sim.form = m.form; if (m.ext) frameShape(m.ext); }
+  if (!sim.ready) { sim.ready = true; clock = m.t; draw(clock); if (sim.onReady) sim.onReady(); }
+}
+{
+  const init = { N, SIZE, hash, solo: SOLO, still, jump, shape: SHAPE0, turn: arg('turn', -.85), seed: Math.random() * 4294967296 >>> 0 };
+  let local = false;
+  const here = () => {                // no worker: the flock runs on the page, the same way
+    if (local) return; local = true; sim.worker = false; sim.waiting = false; sim.parts = 1;
+    const receive = FLOCK(init, m => Promise.resolve().then(() => onSnap(m)));
+    sim.send = m => receive(m);
+  };
+  // A big flock is shared by several workers (#parts=1 : one), each on a core of its own; a couple of cores are left
+  // for the page and the rest of the machine. Each pair of workers has a channel of its own; the page talks to the first.
+  const PARTS = SOLO || still ? 1 : Math.max(1, Math.min(3, Math.round(arg('parts', N >= 12000 ? (navigator.hardwareConcurrency || 4) - 2 : 1))));
+  try {
+    const src = `${FLOCK}\nlet receive = null;\nonmessage = e => { if (receive) return receive(e.data);
+      receive = FLOCK(e.data, (m, t) => postMessage(m, t)); };`;
+    const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+    const ws = Array.from({ length: PARTS }, () => new Worker(url));
+    const ports = ws.map(() => ws.map(() => null));
+    for (let a = 0; a < PARTS; a++) for (let b = a + 1; b < PARTS; b++) { const c = new MessageChannel(); ports[a][b] = c.port1; ports[b][a] = c.port2; }
+    ws[0].onmessage = e => onSnap(e.data);
+    const fail = e => { e.preventDefault(); for (const w of ws) w.terminate(); here(); };
+    ws.forEach((w, p) => { w.onerror = fail; w.postMessage({ ...init, part: p, parts: PARTS, peers: ports[p] }, ports[p].filter(Boolean)); });
+    sim.send = (m, t) => ws[0].postMessage(m, t || []); sim.worker = true; sim.parts = PARTS;
+  } catch (e) { here(); }
+}
+function startClash(axX, axZ) { clash.phase = 1; sim.send({ clash: [axX, axZ] }); }
+
+// ask for the next step in good time, and draw the flock as it was `lag` seconds ago
+function sync(dt) {
+  const S = sim.snaps, newest = S[S.length - 1];
+  if (!sim.waiting && !still && !SOLO && newest.t < clock + sim.H) {
+    sim.waiting = true;
+    const give = sim.spare.splice(0);
+    sim.send({ go: clock + sim.H, chaser, give }, give.map(b => b.buffer));
+  }
+  // drawn just far enough back that the step after next is nearly always there already (draw needs it): two steps,
+  // and for a while a little more after one came late. The lag eases toward that on a spring, so the flock's drawn
+  // time never changes pace with a jolt (every bird would lurch at once).
+  if (!still) {
+    const r = clock - sim.lag, ref = S.length > 1 ? S[S.length - 2].t : newest.t;
+    if (r > ref) sim.lagT = Math.min(.25, Math.max(sim.lagT, sim.lag) + sim.H * .5);
+    sim.lagT += (2 * sim.H - sim.lagT) * Math.min(1, dt * .1);
+    const w = 2.5; sim.lagV += (w * w * (sim.lagT - sim.lag) - 2 * w * sim.lagV) * dt; sim.lag += sim.lagV * dt;
+  }
+  draw(clock - sim.lag);
+}
+// Between two steps A and B, each bird runs along a curve through both that leaves A and reaches B with the speed
+// and the pull (the change of speed) the steps either side give it there: the bend through Z, A, B at A, through
+// A, B, C at B. Both curves that meet at a step agree on all three, so a bird's path has no corner and no kink in
+// its pull anywhere, however unevenly the steps are spaced. Its heading and bank follow the same way, one order down.
+function draw(r) {
+  const S = sim.snaps;
+  while (S.length > 4 && S[2].t <= r) sim.spare.push(S.shift().buf);
+  let j = 0; while (j + 1 < S.length && S[j + 1].t <= r) j++;
+  const A = S[j], B = S[Math.min(j + 1, S.length - 1)], a = A.buf, b = B.buf, N3 = N * 3, N6 = N * 6;
+  if (B !== A && r < B.t) {
+    // with no step before A (just started) or after B (late), the bend is taken from the steps there are
+    const Z = j > 0 ? S[j - 1] : null, C = j + 2 < S.length ? S[j + 2] : null, z = Z ? Z.buf : a, c = C ? C.buf : b;
+    const h = B.t - A.t, h0 = Z ? A.t - Z.t : h, h2 = C ? C.t - B.t : h, s = Math.max(0, (r - A.t) / h);
+    const s2 = s * s, s3 = s2 * s, s4 = s3 * s, s5 = s4 * s;
+    // quintic Hermite: place, speed * h and pull * h² at each end
+    const q0 = 1 - 10 * s3 + 15 * s4 - 6 * s5, q5 = 1 - q0, q1 = (s - 6 * s3 + 8 * s4 - 3 * s5) * h, q4 = (-4 * s3 + 7 * s4 - 3 * s5) * h;
+    const q2 = (s2 - 3 * s3 + 3 * s4 - s5) * .5 * h * h, q3 = (s3 - 2 * s4 + s5) * .5 * h * h;
+    // speed and pull at A from the parabola through Z, A, B; at B through A, B, C (each as weights on the chords)
+    const iZ = Z ? 1 / h0 : 0, iH = 1 / h, iC = C ? 1 / h2 : 0;
+    const vA0 = h / (h0 + h) * (Z ? 1 : 0), vA1 = Z ? h0 / (h0 + h) : 1, aA = Z ? 2 / (h0 + h) : 0;
+    const vB1 = C ? h2 / (h + h2) : 1, vB2 = C ? h / (h + h2) : 0, aB = C ? 2 / (h + h2) : aA;
+    // cubic Hermite for heading and bank: values at each end, slopes from the steps either side
+    const c00 = 2 * s3 - 3 * s2 + 1, c01 = 1 - c00, c10 = (s3 - 2 * s2 + s) * h, c11 = (s3 - s2) * h;
+    const kA = 1 / (Z ? B.t - Z.t : h), kB = 1 / (C ? C.t - A.t : h);
+    for (let k = 0; k < N3; k++) {
+      const pz = z[k], pa = a[k], pb = b[k], pc = c[k];
+      const dZ = (pa - pz) * iZ, dH = (pb - pa) * iH, dC = (pc - pb) * iC;
+      const gA = (dH - dZ) * aA, gB = C ? (dC - dH) * aB : gA;
+      const vA = dZ * vA0 + dH * vA1, vB = C ? dH * vB1 + dC * vB2 : dH + gA * h * .5;
+      pos[k] = q0 * pa + q1 * vA + q2 * gA + q3 * gB + q4 * vB + q5 * pb;
+      const wz = z[N3 + k], wa = a[N3 + k], wb = b[N3 + k], wc = c[N3 + k];
+      vel[k] = c00 * wa + c01 * wb + c10 * (Z ? (wb - wz) * kA : (wb - wa) * iH) + c11 * (C ? (wc - wa) * kB : (wb - wa) * iH);
+    }
+    for (let i = 0; i < N; i++) {
+      const k = N6 + i, ra = a[k], rb = b[k];
+      roll[i] = c00 * ra + c01 * rb + c10 * (Z ? (rb - z[k]) * kA : (rb - ra) * iH) + c11 * (C ? (c[k] - ra) * kB : (rb - ra) * iH);
+    }
+    for (let k = 0; k < 3; k++) middle[k] = A.mid[k] + (B.mid[k] - A.mid[k]) * (c01);
+  } else {
+    // the next step is late: carry on along each bird's heading for a moment
+    const e = still || SOLO ? 0 : Math.min(.1, Math.max(0, r - B.t));
+    for (let k = 0; k < N3; k++) { pos[k] = b[k] + b[N3 + k] * e; vel[k] = b[N3 + k]; }
+    roll.set(b.subarray(N6, N6 + N));
+    for (let c = 0; c < 3; c++) middle[c] = B.mid[c];
+  }
+}
+
+// ---- wingbeats ------------------------------------------------------------
+// Each bird keeps the studio bird's rhythm on its own clock: a handful of quick beats, then the next downstroke
+// slows smoothly into a glide with the wings held out, then beating again. Birds in a hard bank cut the burst short
+// and glide through the turn. beat: 0 wings up, to 1. glide: 0 beating, 1 held out.
+// While slowing (mode 1) ramp is how far through the slowing it is and hold how long it takes; b0 where it began.
+const RATE = 11.5, STOP = .32;
+const beat = new Float32Array(N), glide = new Float32Array(N), fmode = new Uint8Array(N), fcount = new Uint8Array(N);
+const fnext = new Uint8Array(N), fhold = new Float32Array(N), framp = new Float32Array(N), fb0 = new Float32Array(N);
+for (let i = 0; i < N; i++) { beat[i] = Math.random(); fnext[i] = 6 + (Math.random() * 6 | 0); fcount[i] = Math.random() * fnext[i] | 0; }
+const MODES = ['flap', 'stop', 'hold', 'go'];
+function flapAll(T, skip) {
+  if (T <= 0) return;
+  for (let i = 0; i < N; i++) {
+    if (i === skip) continue;                         // the bird drawn in full keeps its own clock
+    const rate = RATE * (1 + .05 * Math.sin(clock * 1.1 + phase[i] * 7));
+    let b = beat[i];
+    if (fmode[i] === 0) {
+      b += T * rate;
+      if (b >= 1) {
+        b -= 1; fcount[i]++;
+        if (fcount[i] >= fnext[i] || (fcount[i] >= 2 && Math.abs(roll[i]) > .55)) { fmode[i] = 1; framp[i] = 0; fb0[i] = b; fhold[i] = 2 * (STOP - b) / rate; }
+      }
+      glide[i] = 0;
+    } else if (fmode[i] === 1) {                      // the downstroke slows smoothly to a stop, and the wings stay out
+      const u = framp[i] = Math.min(1, framp[i] + T / fhold[i]), uu = u * u;
+      b = fb0[i] + (STOP - fb0[i]) * (2 * u - 2 * uu * u + uu * uu);
+      const g = Math.max(0, (u - .3) / .7); glide[i] = g * g * g * (g * (g * 6 - 15) + 10);
+      if (u >= 1) { fmode[i] = 2; fhold[i] = .15 + Math.random() * .3; }
+    } else if (fmode[i] === 2) {
+      glide[i] = 1; fhold[i] -= T;
+      if (fhold[i] <= 0) { fmode[i] = 3; framp[i] = 0; }
+    } else {                                          // and the beat picks up again
+      framp[i] = Math.min(1, framp[i] + T * 6);
+      const r = framp[i] * framp[i] * (3 - 2 * framp[i]);
+      b += T * rate * r; glide[i] = 1 - r;
+      if (b >= 1) { b -= 1; fcount[i]++; }
+      if (framp[i] >= 1) { fmode[i] = 0; fcount[i] = 0; fnext[i] = 6 + (Math.random() * 6 | 0); }
+    }
+    beat[i] = b;
+  }
+}
+
+// ---- drawing --------------------------------------------------------------
+// Like a game: the bigger a bird is on screen, the more of it is drawn.
+//   full     the studio bird itself, every feather, lit and shadowed by the sun   one bird: the one you follow
+//   lite     every feather, a few quads each                                     the birds near the camera
+//   low      flight feathers, tertials, greater coverts and tail                 the middle distance
+//   outline  a flat outline pinned to the same moving parts, faint when tiny     the rest: smoke
+// All four fly the same way. The lite, low and outline birds play back the studio bird's wingbeat, recorded once
+// at the start (bake, in starling.js), so the whole flock flaps on the graphics card.
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });   // drawn into a target of its own, see POST
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.localClippingEnabled = true;               // the full bird's third eyelid
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(50, 1, .05, 6000);
+const SUN = new THREE.Vector3(.3, .03, -1).normalize();   // the same sun the sky draws
+const SUN_COLOR = new THREE.Color(1, .6, .34), SUN_I = 2.6;
+
+// dusk sky, drawn on the inside of a big ball that follows the camera. Every colour from here on is light, not
+// screen colour; the last pass turns it into screen colour.
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { uDark: { value: 0 } },
+  vertexShader: `varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+  fragmentShader: `varying vec3 d; uniform float uDark;
+    void main(){
+      vec3 v = normalize(d); float h = abs(v.y) * (v.y < 0. ? .55 : 1.);   // no ground: the sky carries on below
+      vec3 low = vec3(.98,.60,.36), mid = vec3(.62,.47,.58), top = vec3(.13,.17,.33);
+      vec3 c = mix(low, mid, smoothstep(0., .22, h)); c = mix(c, top, smoothstep(.15, .85, h));
+      float sun = max(dot(v, normalize(vec3(.3, .03, -1.))), 0.);
+      c += vec3(1., .55, .25) * (pow(sun, 24.) * .55 + pow(sun, 400.) * .9);
+      c = mix(c, mix(vec3(.05, .07, .12), vec3(.012, .016, .035), smoothstep(-.3, .8, v.y)), uDark);   // Wireframe: night, so lines show
+      gl_FragColor = vec4(pow(c, vec3(2.2)), 1.);
+    }`,
+});
+const sky = new THREE.Mesh(new THREE.SphereGeometry(3000, 32, 16), skyMat);
+sky.renderOrder = -1; sky.frustumCulled = false; scene.add(sky);
+
+// ---- the bird, and its recorded flight
+const SHARED = { uSunV: { value: new THREE.Vector3() }, uSunC: { value: SUN_COLOR.clone().multiplyScalar(SUN_I) } };
+const starling = makeStarling({ state: { fly: 'flap', speed: 1 }, hold: SOLO ? arg('pose', null) : null,   // #solo&pose=.3 : hold the wingbeat there
+  anisotropy: renderer.capabilities.getMaxAnisotropy(), sun: SHARED });
+starling.setSeason('winter');             // murmurations are a winter sight
+const REC = starling.bake();
+const SPAN = 1.34;                        // wingspan, in flock units
+const CM = SPAN / REC.span;               // flock units per unit of the studio bird
+const recTex = new THREE.DataTexture(REC.data, REC.TW, REC.TH, THREE.RGBAFormat, THREE.FloatType);
+recTex.minFilter = recTex.magFilter = THREE.NearestFilter; recTex.needsUpdate = true;
+const sheet = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+const atlasMap = sheet(REC.atlas.map), atlasUnder = sheet(REC.atlas.under);
+
+// the studio bird, for one bird at a time: lit by the low sun, the sky, and its own shadow
+const hero = { i: -1, box: new THREE.Group(), big: -1, bigPx: 0 };
+hero.box.add(starling.bird); hero.box.scale.setScalar(CM); scene.add(hero.box);
+const sunLight = new THREE.DirectionalLight(SUN_COLOR, SUN_I);
+sunLight.castShadow = true; sunLight.shadow.mapSize.set(1024, 1024);
+Object.assign(sunLight.shadow.camera, { left: -.9, right: .9, top: .9, bottom: -.9, near: .1, far: 12 });
+sunLight.shadow.bias = -.0004; sunLight.shadow.normalBias = .001;
+scene.add(sunLight, sunLight.target);
+{
+  const skyScene = new THREE.Scene(); skyScene.add(new THREE.Mesh(new THREE.SphereGeometry(100, 48, 24), skyMat));
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(skyScene, .02, .1, 1000).texture;
+}
+
+// One recorded pose for every point: mixed from the two recorded moments either side of the bird's beat,
+// toward the glide as it holds its wings out, and toward a banked glide as it rolls.
+const PLAY = `
+  precision highp sampler2D;
+  uniform sampler2D uRec; uniform int uP, uStride, uParts; uniform float uCm;
+  attribute vec3 iPos, iVel; attribute vec4 iA;      // beat, glide, turn, roll
+  attribute float part;
+  vec4 rec(int i) { return texelFetch(uRec, ivec2(i & 2047, i >> 11), 0); }
+  int fr[4]; float fw[4];
+  void moments() {
+    float b = fract(iA.x) * float(uP); int a = int(b); float t = b - float(a), g = iA.y, tw = abs(iA.z);
+    fr[0] = a; fr[1] = a + 1 == uP ? 0 : a + 1; fr[2] = uP; fr[3] = iA.z > 0. ? uP + 1 : uP + 2;
+    fw[0] = (1. - g) * (1. - t); fw[1] = (1. - g) * t; fw[2] = g * (1. - tw); fw[3] = g * tw;
+  }
+  // a stiff part: its matrix rows, and how far its shaft bends
+  void stiff(int p, out vec4 r0, out vec4 r1, out vec4 r2, out float bend) {
+    r0 = r1 = r2 = vec4(0.); bend = 0.;
+    for (int k = 0; k < 4; k++) {
+      if (fw[k] <= 0.) continue;
+      int o = fr[k] * uStride + p * 4;
+      r0 += rec(o) * fw[k]; r1 += rec(o + 1) * fw[k]; r2 += rec(o + 2) * fw[k]; bend += rec(o + 3).x * fw[k];
+    }
+  }
+  // a point of the skin of the leading edge, recorded as it was
+  void skin(int v, out vec3 p, out vec3 n) {
+    p = n = vec3(0.);
+    for (int k = 0; k < 4; k++) {
+      if (fw[k] <= 0.) continue;
+      int o = fr[k] * uStride + uParts * 4 + v * 2;
+      p += rec(o).xyz * fw[k]; n += rec(o + 1).xyz * fw[k];
+    }
+  }
+  vec3 apply(vec4 r0, vec4 r1, vec4 r2, vec3 q) { return vec3(dot(r0.xyz, q) + r0.w, dot(r1.xyz, q) + r1.w, dot(r2.xyz, q) + r2.w); }
+  // the bird's frame in the flock: heading, banked into the turn
+  void frame(out vec3 f, out vec3 r, out vec3 u) {
+    f = normalize(iVel); vec3 r0 = normalize(cross(vec3(0., 1., 0.), f)), u0 = cross(f, r0);
+    float c = cos(iA.w), s = sin(iA.w);
+    r = r0 * c - u0 * s; u = u0 * c + r0 * s;
+  }
+`;
+const WIRE_D = { value: 100 };     // in Wireframe, lines fade past this distance (the one you look at), so near reads over far
+const WIRE_FADE = 'float wireFade(float z, float d) { float x = max(0., z - d) / (.5 * d + 3.); return 1. / (1. + x * x); }\n';
+const UNIFORMS = () => ({
+  uRec: { value: recTex }, uP: { value: REC.P }, uStride: { value: REC.stride }, uParts: { value: REC.parts }, uCm: { value: CM },
+  uSun: { value: SUN }, uSunC: { value: SUN_COLOR.clone().multiplyScalar(SUN_I) },
+  uWire: { value: 0 }, uWireC: { value: new THREE.Color() }, uWireD: WIRE_D,   // drawn as a wireframe, in this colour
+});
+
+// lite and low: feathers in the studio's own pictures, lit much like the studio bird
+function featherMaterial() {
+  const m = new THREE.ShaderMaterial({
+    side: THREE.DoubleSide,
+    uniforms: { ...UNIFORMS(), uMap: { value: atlasMap }, uUnder: { value: atlasUnder }, uBody: { value: REC.bodyMap }, uWeb: { value: REC.webMap },
+      uSheet: { value: new THREE.Vector2(REC.atlas.map.width, REC.atlas.map.height) } },
+    vertexShader: PLAY + `
+      attribute vec3 bendP, bendN, tint; attribute vec4 look;
+      varying vec3 vN, vV, vTint; varying vec2 vUv; varying vec4 vLook; varying float vFar, vFade;
+      void main() {
+        moments();
+        // a bird that comes right up to the camera fades away, so it never fills the view
+        vFade = smoothstep(.55, 1.4, -(viewMatrix * vec4(iPos, 1.)).z);
+        vec3 p, n; int id = int(part);
+        if (id >= 0) {
+          vec4 r0, r1, r2; float b; stiff(id, r0, r1, r2, b);
+          p = apply(r0, r1, r2, position + bendP * b);
+          n = apply(vec4(r0.xyz, 0.), vec4(r1.xyz, 0.), vec4(r2.xyz, 0.), normal + bendN * b);
+        } else skin(-1 - id, p, n);
+        vec3 f, r, u; frame(f, r, u);
+        vec3 w = iPos + (r * p.x + u * p.y + f * p.z) * uCm;
+        vN = r * n.x + u * n.y + f * n.z; vV = cameraPosition - w; vUv = uv; vLook = look; vTint = tint;
+        vec4 e = viewMatrix * vec4(w, 1.); vFar = -e.z;
+        gl_Position = projectionMatrix * e;
+      }`,
+    fragmentShader: WIRE_FADE + `
+      uniform sampler2D uMap, uUnder, uBody, uWeb; uniform vec3 uSun, uSunC, uWireC; uniform vec2 uSheet; uniform float uWire, uWireD;
+      varying vec3 vN, vV, vTint; varying vec2 vUv; varying vec4 vLook; varying float vFar, vFade;
+      void main() {
+        if (uWire > .5) { gl_FragColor = vec4(uWireC, vFade * wireFade(vFar, uWireD)); return; }
+        // every picture is read, then one chosen: a read inside a branch would lose its mip level
+        vec4 top = texture2D(uMap, vUv), under = texture2D(uUnder, vUv), body = texture2D(uBody, vUv), web = texture2D(uWeb, vUv);
+        float src = vLook.x;
+        vec3 alb = src < .5 ? (gl_FrontFacing ? top.rgb : under.rgb) : src < 1.5 ? body.rgb : src < 2.5 ? vTint : web.rgb;
+        float a = 1.;
+        if (src < .5) {
+          // a feather's outline stays crisp at any size: its edge sharpened to the pixel, and held up in the
+          // small mip levels so far feathers don't thin away
+          vec2 dx = dFdx(vUv * uSheet), dy = dFdy(vUv * uSheet);
+          float mip = max(0., .5 * log2(max(dot(dx, dx), dot(dy, dy))));
+          a = top.a * (1. + mip * .3);
+          a = (a - .5) / max(fwidth(a), 1e-4) + .5;
+        }
+        vec3 V = normalize(vV), n = normalize(vN);
+        if (!gl_FrontFacing) n = -n;
+        float nl = dot(n, uSun), nv = dot(n, V);
+        // warm light off the horizon, cool from above, and the low sun
+        vec3 sky = mix(vec3(.30, .16, .12), vec3(.05, .05, .11), smoothstep(-.4, .9, n.y)) * 1.3;
+        vec3 col = alb * (sky + uSunC * max(nl, 0.) * .7);
+        // the gloss of a starling: green and purple, shifting with the angle
+        float gloss = vLook.y, spec = pow(max(dot(n, normalize(uSun + V)), 0.), 24.);
+        vec3 film = mix(vec3(.05, .3, .12), vec3(.3, .07, .38), abs(nv));
+        col += film * (spec * .5 + pow(1. - abs(nv), 4.) * .06) * gloss;
+        col += sky * pow(1. - abs(nv), 4.) * (src > .5 && src < 1.5 ? .06 : .25);   // the round body only a faint rim
+        // thin feathers glow when the sun is behind them
+        float behind = step(nl * nv, 0.), toSun = pow(max(dot(-V, uSun), 0.), 2.);
+        col += uSunC * (alb * .9 + .002) * toSun * behind * vLook.z;
+        col = mix(col, vec3(.147, .089, .12), clamp(vFar / 1600., 0., .45));      // haze
+        gl_FragColor = vec4(col, clamp(a, 0., 1.) * vFade);
+      }`,
+  });
+  m.alphaToCoverage = true;
+  return m;
+}
+
+// outline: flat, in the bird's own pose, and faint when tiny so a crowd of them reads as smoke
+function outlineMaterial() {
+  return new THREE.ShaderMaterial({
+    side: THREE.DoubleSide, transparent: true, depthWrite: false,
+    uniforms: { ...UNIFORMS(), uMin: { value: 0 } },
+    vertexShader: PLAY + `
+      uniform float uMin;
+      varying float vFar, vAlpha, vLit;
+      void main() {
+        moments();
+        vec4 r0, r1, r2; float b; stiff(int(part), r0, r1, r2, b);
+        vec3 p = apply(r0, r1, r2, position), f, r, u; frame(f, r, u);
+        float far = -(viewMatrix * vec4(iPos, 1.)).z, g = max(1., far * uMin);   // drawn at least 2 px wide, but fainter
+        vAlpha = 1. / (g * g); vFar = far;
+        vLit = abs(dot(u, normalize(cameraPosition - iPos)));   // flat-on shows more wing than edge-on
+        gl_Position = projectionMatrix * viewMatrix * vec4(iPos + (r * p.x + u * p.y + f * p.z) * uCm * g, 1.);
+      }`,
+    fragmentShader: WIRE_FADE + `
+      uniform vec3 uWireC; uniform float uWire, uWireD;
+      varying float vFar, vAlpha, vLit;
+      void main() {
+        vec3 c = uWire > .5 ? uWireC : mix(vec3(.0014, .0011, .0014), vec3(.147, .089, .12), clamp(vFar / 1600., 0., .45));      // haze
+        float a = clamp(vAlpha * mix(1., .5 + .5 * vLit, 1. - vAlpha), .03, 1.);
+        if (uWire > .5) a *= wireFade(vFar, uWireD);
+        gl_FragColor = vec4(c, 1. - pow(1. - a, 2.2));     // as dark against the sky as when it was mixed in screen colour
+      }`,
+  });
+}
+
+// the outline's corners are shared between its triangles: drawn indexed, each corner is posed once
+function indexed(src) {
+  const at = new Map(), P = [], Q = [], idx = [];
+  for (let i = 0; i < src.part.length; i++) {
+    const x = src.position[i * 3], y = src.position[i * 3 + 1], z = src.position[i * 3 + 2], p = src.part[i];
+    const key = x.toFixed(4) + ',' + y.toFixed(4) + ',' + z.toFixed(4) + ',' + p;
+    let j = at.get(key);
+    if (j === undefined) { j = Q.length; at.set(key, j); P.push(x, y, z); Q.push(p); }
+    idx.push(j);
+  }
+  return { position: new Float32Array(P), part: new Float32Array(Q), index: new Uint16Array(idx) };
+}
+
+// one instanced mesh per level, each with its own list of birds, refilled every frame
+function level(src, cap, material) {
+  const g = new THREE.InstancedBufferGeometry();
+  for (const [name, n] of [['position', 3], ['normal', 3], ['uv', 2], ['part', 1], ['bendP', 3], ['bendN', 3], ['look', 4], ['tint', 3]])
+    if (src[name]) g.setAttribute(name, new THREE.BufferAttribute(src[name], n));
+  if (src.index) g.setIndex(new THREE.BufferAttribute(src.index, 1));
+  const L = { cap, n: 0, pos: new Float32Array(cap * 3), vel: new Float32Array(cap * 3), a: new Float32Array(cap * 4) };
+  L.attrs = [['iPos', L.pos, 3], ['iVel', L.vel, 3], ['iA', L.a, 4]].map(([name, arr, k]) => {
+    const at = new THREE.InstancedBufferAttribute(arr, k).setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, at); at.k = k; return at;
+  });
+  g.instanceCount = 0;
+  L.mesh = new THREE.Mesh(g, material); L.mesh.frustumCulled = false; scene.add(L.mesh);
+  // its wireframe: the same birds, drawn as the edges of their triangles (see edgesOf)
+  const wg = new THREE.InstancedBufferGeometry();
+  for (const name in g.attributes) wg.setAttribute(name, g.attributes[name]);
+  wg.setIndex(new THREE.BufferAttribute(edgesOf(src), 1)); wg.instanceCount = 0;
+  L.wire = new THREE.LineSegments(wg, material); L.wire.frustumCulled = false; L.wire.visible = false; scene.add(L.wire);
+  return L;
+}
+// Each edge once (a wireframe of triangles draws every shared edge twice), and not the diagonal across a flat
+// quad: a feather reads as the quads it is made of. Thousands of birds are drawn this way, so half the lines is
+// twice the speed.
+function edgesOf(src) {
+  const P = src.position, I = src.index, at = new Map(), out = [];
+  const v = (i, o) => [P[I[i] * 3] - P[I[o] * 3], P[I[i] * 3 + 1] - P[I[o] * 3 + 1], P[I[i] * 3 + 2] - P[I[o] * 3 + 2]];
+  for (let t = 0; t < I.length; t += 3) {
+    const a = v(t + 1, t), b = v(t + 2, t), n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const nl = Math.hypot(...n) || 1, len = [0, 1, 2].map(e => Math.hypot(...v(t + e, t + (e + 1) % 3)));
+    for (let e = 0; e < 3; e++) {
+      const p = I[t + e], q = I[t + (e + 1) % 3], key = Math.min(p, q) * 1e6 + Math.max(p, q);
+      const me = { n: n.map(c => c / nl), long: len[e] >= Math.max(...len) - 1e-9, p, q }, was = at.get(key);
+      if (!was) { at.set(key, me); continue; }
+      was.twin = me;
+    }
+  }
+  for (const e of at.values()) {
+    const t = e.twin;
+    if (t && e.long && t.long && Math.abs(e.n[0] * t.n[0] + e.n[1] * t.n[1] + e.n[2] * t.n[2]) > .999) continue;   // a flat quad's diagonal
+    out.push(e.p, e.q);
+  }
+  return src.index instanceof Uint32Array ? new Uint32Array(out) : new Uint16Array(out);
+}
+const FORCE = arg('tier', 0);                     // #tier=1 : every bird at one level (1 lite, 2 low, 3 outline), for comparing
+const LITE_MAX = FORCE === 1 ? N : small ? 120 : 320, LOW_MAX = FORCE === 2 ? N : small ? 1500 : 4000;
+const LITE_PX = arg('lite', 90), LOW_PX = arg('low', 26), HERO_PX = 330;   // wingspan on screen, in device pixels, where each level starts
+const LITE = level(REC.lite, LITE_MAX, featherMaterial()), LOW = level(REC.low, N, featherMaterial()), OUTLINE = level(indexed(REC.far), N, outlineMaterial());
+// In Wireframe: the near birds as the lines of their own triangles; the middle distance as the lines of the
+// outline's (a bird of low detail has 1200 edges, ten thousand of them would be too many lines); the smoke stays
+// solid in its colour, too small to show any lines.
+const LOWW = level(indexed(REC.far), N, outlineMaterial());
+const levels = [LITE, LOW, OUTLINE, LOWW];
+LITE.lines = LOWW.lines = true; const WIRE_LITE = 96;
+
+
+// ---- sorting the birds into levels, every frame ------------------------------
+// How big each bird is on the screen, and whether it is on the screen at all. If too many birds are big, the
+// biggest keep the detail: a histogram of sizes gives the cut without sorting.
+const pxOf = new Float32Array(N), HB = 64, HSTEP = 8, hist = new Int32Array(HB);
+let pxK = 1;                                       // device pixels across a wingspan, one unit from the camera
+function measure() {
+  const e = camera.matrixWorldInverse.elements, th = Math.tan(camera.fov * Math.PI / 360), ta = th * camera.aspect;
+  hist.fill(0); hero.big = -1; hero.bigPx = 0;
+  for (let i = 0; i < N; i++) {
+    const k = i * 3, x = pos[k], y = pos[k + 1], z = pos[k + 2];
+    const vx = e[0] * x + e[4] * y + e[8] * z + e[12], vy = e[1] * x + e[5] * y + e[9] * z + e[13], d = -(e[2] * x + e[6] * y + e[10] * z + e[14]);
+    const pad = SPAN * .6 + d * .004;
+    if (d < -pad || Math.abs(vx) > d * ta + pad || Math.abs(vy) > d * th + pad) { pxOf[i] = -1; continue; }
+    const px = pxK / Math.max(d, .05); pxOf[i] = px;
+    if (d > SPAN && px > hero.bigPx) { hero.bigPx = px; hero.big = i; }
+    if (px >= LOW_PX) hist[Math.min(HB - 1, Math.floor(Math.log2(px / LOW_PX) * HSTEP))]++;
+  }
+}
+// the size above which at most `cap` birds are
+function cutAt(cap) {
+  let n = 0;
+  for (let b = HB - 1; b >= 0; b--) { n += hist[b]; if (n > cap) return LOW_PX * Math.pow(2, (b + 1) / HSTEP); }
+  return 0;
+}
+function pack() {
+  for (const L of levels) L.n = 0;
+  const liteMax = WIRE.on ? WIRE_LITE : LITE_MAX;   // in lines a bird costs three times as much: fewer of them
+  const liteCut = Math.max(LITE_PX, cutAt(liteMax)), lowCut = Math.max(LOW_PX, cutAt(liteMax + LOW_MAX));
+  for (let i = 0; i < N; i++) {
+    const px = pxOf[i];
+    if (px < 0 || i === hero.i) continue;
+    const L = FORCE ? levels[FORCE - 1] : px >= liteCut ? LITE : px >= lowCut ? (WIRE.on ? LOWW : LOW) : OUTLINE;
+    if (L.n >= (L === LITE ? liteMax : L.cap)) continue;
+    const n = L.n++, k = i * 3, o = n * 3, q = n * 4;
+    L.pos[o] = pos[k]; L.pos[o + 1] = pos[k + 1]; L.pos[o + 2] = pos[k + 2];
+    L.vel[o] = vel[k]; L.vel[o + 1] = vel[k + 1]; L.vel[o + 2] = vel[k + 2];
+    L.a[q] = beat[i]; L.a[q + 1] = glide[i]; L.a[q + 2] = Math.max(-1, Math.min(1, roll[i] / .8)); L.a[q + 3] = roll[i];
+  }
+  for (const L of levels) {
+    L.mesh.geometry.instanceCount = L.wire.geometry.instanceCount = L.n;
+    const lines = WIRE.on && L.lines === true; L.mesh.visible = L.n > 0 && !lines; L.wire.visible = L.n > 0 && lines;
+    if (L.n) for (const at of L.attrs) { at.clearUpdateRanges(); at.addUpdateRange(0, L.n * at.k); at.needsUpdate = true; }
+  }
+  window.lod = { lite: LITE.n, low: LOW.n + LOWW.n, outline: OUTLINE.n, full: hero.i >= 0 ? 1 : 0 };
+}
+
+// ---- the bird drawn in full ----------------------------------------------------
+// It takes over a bird's wingbeat where that bird was in it, and hands it back the same way.
+const FL = starling.FL;
+function takeOver(i) {
+  starling.beat = beat[i];
+  Object.assign(FL, { mode: MODES[fmode[i]], n: fcount[i], next: fnext[i], hold: fhold[i], ramp: framp[i], b0: fb0[i], g: glide[i] });
+}
+function handBack(i) {
+  beat[i] = starling.beat; glide[i] = FL.g; fmode[i] = Math.max(0, MODES.indexOf(FL.mode));
+  fcount[i] = FL.n; fnext[i] = FL.next; fhold[i] = FL.hold; framp[i] = FL.ramp; fb0[i] = FL.b0;
+}
+const _f = new THREE.Vector3(), _r = new THREE.Vector3(), _u = new THREE.Vector3(), _r2 = new THREE.Vector3(), _u2 = new THREE.Vector3(), _m = new THREE.Matrix4();
+const UP = new THREE.Vector3(0, 1, 0);
+function placeHero(dt) {
+  // the one you follow; otherwise whichever bird has come close enough to show every feather
+  let want = window.noHero ? -1 : focus.i;             // noHero: draw it like the others, for comparing
+  if (want < 0 && !FORCE && !window.noHero) want = hero.i >= 0 && pxOf[hero.i] > HERO_PX * .7 ? hero.i : hero.bigPx > HERO_PX ? hero.big : -1;
+  if (want !== hero.i) {
+    if (hero.i >= 0) handBack(hero.i);
+    if (want >= 0) takeOver(want);
+    hero.i = want;
+  }
+  hero.box.visible = hero.i >= 0;
+  if (hero.i < 0) return;
+  starling.pose(still ? 0 : dt);
+  handBack(hero.i);
+  const i = hero.i, k = i * 3;
+  _f.set(vel[k], vel[k + 1], vel[k + 2]).normalize();
+  _r.crossVectors(UP, _f).normalize(); _u.crossVectors(_f, _r);
+  const c = Math.cos(roll[i]), s = Math.sin(roll[i]);
+  _r2.copy(_r).multiplyScalar(c).addScaledVector(_u, -s); _u2.copy(_u).multiplyScalar(c).addScaledVector(_r, s);
+  hero.box.quaternion.setFromRotationMatrix(_m.makeBasis(_r2, _u2, _f));
+  hero.box.position.set(pos[k], pos[k + 1], pos[k + 2]);
+  sunLight.target.position.copy(hero.box.position);
+  sunLight.position.copy(hero.box.position).addScaledVector(SUN, 6);
+}
+
+// ---- the last pass: depth of field, and screen colour ------------------------------
+// The scene is drawn into a target of its own, with its depth kept. While you follow one bird, everything in front
+// of it or behind it goes soft, the more the further: a ladder of ever smaller, softer copies of the picture, and
+// each pixel takes the copy as soft as its distance asks for. The bird in focus is left out of the soft copies, so
+// it doesn't smear into the background around it.
+const POST = (() => {
+  const shot = new THREE.WebGLRenderTarget(1, 1, { samples: 4, depthTexture: new THREE.DepthTexture(1, 1) });
+  shot.texture.colorSpace = THREE.SRGBColorSpace;   // stored as screen colour, mixed as light
+  const soft = [1, 2, 3, 4].map(() => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false }));
+  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
+  quad.frustumCulled = false;
+  const U = { uNear: { value: camera.near }, uFar: { value: camera.far }, uFocus: { value: 3 }, uRange: { value: SPAN * .55 }, uMax: { value: 16 }, uAmount: { value: 0 } };
+  const VS = 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
+  // how soft a pixel is: in pixels, by how far it is from the bird in focus, past the bird's own depth
+  const COC = `uniform sampler2D tDepth; uniform float uNear, uFar, uFocus, uRange, uMax, uAmount;
+    float coc(vec2 uv) {
+      float z = texture2D(tDepth, uv).x * 2. - 1., d = 2. * uNear * uFar / (uFar + uNear - z * (uFar - uNear));
+      return uMax * uAmount * clamp((abs(d - uFocus) - uRange) / d, 0., 1.);
+    }\n`;
+  const pass = (uniforms, fs) => new THREE.ShaderMaterial({ uniforms: { ...U, ...uniforms }, vertexShader: VS, fragmentShader: fs, depthTest: false, depthWrite: false });
+  const first = pass({ tColor: { value: shot.texture }, tDepth: { value: shot.depthTexture }, uPx: { value: new THREE.Vector2() } }, COC + `
+    uniform sampler2D tColor; uniform vec2 uPx; varying vec2 vUv;
+    void main() {
+      vec4 s = vec4(0.);
+      for (int k = 0; k < 4; k++) {
+        vec2 uv = vUv + vec2(float(k & 1) - .5, float(k >> 1) - .5) * uPx;
+        float w = clamp(coc(uv) / 3., .004, 1.);     // sharp pixels hardly count: the bird in focus stays out
+        s += vec4(texture2D(tColor, uv).rgb * w, w);
+      }
+      gl_FragColor = s * .25;
+    }`);
+  const down = pass({ tSrc: { value: null }, uSrcPx: { value: new THREE.Vector2() } }, `
+    uniform sampler2D tSrc; uniform vec2 uSrcPx; varying vec2 vUv;
+    void main() {
+      vec4 s = texture2D(tSrc, vUv) * 4.;
+      s += texture2D(tSrc, vUv - uSrcPx) + texture2D(tSrc, vUv + uSrcPx);
+      s += texture2D(tSrc, vUv + vec2(uSrcPx.x, -uSrcPx.y)) + texture2D(tSrc, vUv - vec2(uSrcPx.x, -uSrcPx.y));
+      gl_FragColor = s / 8.;
+    }`);
+  const show = pass({ tColor: { value: shot.texture }, tDepth: { value: shot.depthTexture },
+    tL1: { value: soft[0].texture }, tL2: { value: soft[1].texture }, tL3: { value: soft[2].texture }, tL4: { value: soft[3].texture },
+    uL2: { value: new THREE.Vector2() }, uL3: { value: new THREE.Vector2() }, uL4: { value: new THREE.Vector2() } }, COC + `
+    uniform sampler2D tColor, tL1, tL2, tL3, tL4; uniform vec2 uL2, uL3, uL4; varying vec2 vUv;
+    vec3 un(vec4 c) { return c.rgb / max(c.a, 1e-4); }
+    // a small copy read through a tent of four reads, so it enlarges smoothly instead of in squares
+    vec3 tent(sampler2D t, vec2 px) {
+      return un(texture2D(t, vUv + vec2(-.5, -.5) * px) + texture2D(t, vUv + vec2(.5, -.5) * px) + texture2D(t, vUv + vec2(-.5, .5) * px) + texture2D(t, vUv + vec2(.5, .5) * px));
+    }
+    void main() {
+      vec3 c = texture2D(tColor, vUv).rgb;
+      if (uAmount > 0.) {
+        float lv = clamp(log2(max(coc(vUv), 1.)), 0., 4.);
+        if (lv > 0.) {
+          vec3 a = un(texture2D(tL1, vUv)), b = tent(tL2, uL2), d = tent(tL3, uL3), e = tent(tL4, uL4);
+          c = lv < 1. ? mix(c, a, lv) : lv < 2. ? mix(a, b, lv - 1.) : lv < 3. ? mix(b, d, lv - 2.) : mix(d, e, lv - 3.);
+        }
+      }
+      c = clamp(c, 0., 1.);
+      c = mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - .055, step(.0031308, c));
+      float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));   // a little noise, so the sky doesn't band
+      gl_FragColor = vec4(c + (n - .5) / 255., 1.);
+    }`);
+  return {
+    U, shot,
+    size(w, h) {
+      shot.setSize(w, h);
+      soft.forEach((t, k) => t.setSize(Math.max(1, Math.ceil(w / 2 ** (k + 1))), Math.max(1, Math.ceil(h / 2 ** (k + 1)))));
+      first.uniforms.uPx.value.set(1 / w, 1 / h);
+      for (const k of [2, 3, 4]) show.uniforms['uL' + k].value.set(1 / soft[k - 1].width, 1 / soft[k - 1].height);
+      U.uMax.value = h * .016;
+    },
+    render() {
+      renderer.setRenderTarget(shot); renderer.render(scene, camera);
+      if (U.uAmount.value > 0) {
+        quad.material = first; renderer.setRenderTarget(soft[0]); renderer.render(quad, cam);
+        for (let k = 1; k < 4; k++) {
+          down.uniforms.tSrc.value = soft[k - 1].texture; down.uniforms.uSrcPx.value.set(1 / soft[k - 1].width, 1 / soft[k - 1].height);
+          quad.material = down; renderer.setRenderTarget(soft[k]); renderer.render(quad, cam);
+        }
+      }
+      quad.material = show; renderer.setRenderTarget(null); renderer.render(quad, cam);
+      TRAIL.draw();
+    },
+  };
+})();
+
+// the studio bird's materials are made ready now, for the target the scene is drawn into, not on the first frame it shows
+renderer.setRenderTarget(POST.shot); renderer.compile(scene, camera); renderer.setRenderTarget(null);
+hero.box.visible = false;
+
+// ---- following one bird -----------------------------------------------------
+// Double-click (double-tap) a bird, or zoom right in, and the camera flies alongside it. That bird is drawn in
+// full, and the rest of the flock goes soft around it, as through a lens focused on that bird (#blur=0 : not).
+const focus = { i: -1, last: -1, blend: 0, head: 0, blur: arg('blur', 1) > 0 };
+const TAU = Math.PI * 2, wrap = a => a - Math.round(a / TAU) * TAU;
+const FOLLOW_FAR = 2.6, LOCK_FAR = 3.5, UNLOCK_FAR = 7;
+const SLOWMO = Math.min(1, Math.max(.05, arg('slowmo', .25)));   // how slow time runs right up close, see paceFor
+function follow(i) {
+  if (i < 0) return;
+  focus.i = focus.last = i;
+  const k = i * 3, h = Math.atan2(vel[k], vel[k + 2]);
+  focus.head = h;
+  // come round to the bird's side, whichever side is nearer, a little ahead of it
+  const side = wrap(view.turn - h) >= 0 ? 1 : -1;
+  goal.turn = view.turn + wrap(h + side * 1.25 - view.turn);
+  goal.far = Math.min(goal.far, FOLLOW_FAR);
+  showHint();
+}
+function letGo() {
+  if (focus.i < 0 || SOLO) return;
+  focus.i = -1;
+  if (goal.far < UNLOCK_FAR) goal.far = 12;
+  showHint();
+}
+// the bird under a point on the screen: the one whose middle is nearest it, for its size on the screen
+function birdAt(cx, cy) {
+  const e = camera.matrixWorldInverse.elements, th = Math.tan(camera.fov * Math.PI / 360), W = canvas.clientWidth, H = canvas.clientHeight;
+  const spanPx = SPAN * H / (2 * th);
+  let best = -1, score = 1;
+  for (let i = 0; i < N; i++) {
+    const k = i * 3, x = pos[k], y = pos[k + 1], z = pos[k + 2];
+    const d = -(e[2] * x + e[6] * y + e[10] * z + e[14]); if (d < .3) continue;
+    const sx = ((e[0] * x + e[4] * y + e[8] * z + e[12]) / (d * th * camera.aspect) * .5 + .5) * W;
+    const sy = (.5 - (e[1] * x + e[5] * y + e[9] * z + e[13]) / (d * th) * .5) * H;
+    const reach = Math.max(16, spanPx / d * .5), s = Math.hypot(sx - cx, sy - cy) / reach;
+    if (s < score) { best = i; score = s; }
+  }
+  return best;
+}
+// zooming right in: the bird nearest the middle of the view, and nearest the distance being zoomed to
+function birdAhead() {
+  const e = camera.matrixWorldInverse.elements, th = Math.tan(camera.fov * Math.PI / 360);
+  let best = -1, score = Infinity;
+  for (let i = 0; i < N; i++) {
+    const k = i * 3, x = pos[k], y = pos[k + 1], z = pos[k + 2];
+    const d = -(e[2] * x + e[6] * y + e[10] * z + e[14]); if (d < .5) continue;
+    const ox = (e[0] * x + e[4] * y + e[8] * z + e[12]) / (d * th), oy = (e[1] * x + e[5] * y + e[9] * z + e[13]) / (d * th);
+    const s = Math.hypot(ox, oy) + .3 * Math.abs(d - view.far) / view.far;
+    if (s < score) { score = s; best = i; }
+  }
+  return best;
+}
+if (SOLO) { focus.i = focus.last = 0; focus.blend = 1; }
+
+// ---- looking around and zooming -------------------------------------------
+const FAR = 300 * SIZE;         // furthest the wheel goes; there the whole flock is a patch about a sixth of the screen wide
+const nearest = () => focus.i >= 0 ? 1.1 : 2;
+const view = { turn: arg('turn', -.85), tilt: arg('tilt', .13), far: arg('far', SOLO ? 3 : 100 * Math.pow(SIZE, .6)) }, goal = { ...view };   // the sun low on the left
+const target = new THREE.Vector3(0, 15, 0), look = new THREE.Vector3();
+const zoomBy = f => { goal.far = Math.min(FAR, Math.max(nearest(), goal.far * f)); };
+
+// the zoom buttons: a click is one step (the same as the + and − keys); holding one keeps zooming, so holding
+// zoom in flies all the way in until the camera picks up one bird and flies beside it
+for (const [id, f] of [['zin', .6], ['zout', 1 / .6]]) {
+  const b = document.getElementById(id); let held = 0, t0 = 0, raf = 0;
+  const tick = t => { if (!held) return; if (t - t0 > 280) zoomBy(Math.pow(f, 1 / 14)); raf = requestAnimationFrame(tick); };
+  b.addEventListener('pointerdown', e => { if (e.button) return; held = 1; t0 = performance.now(); zoomBy(f); raf = requestAnimationFrame(tick); b.setPointerCapture(e.pointerId); });
+  const stop = () => { held = 0; cancelAnimationFrame(raf); };
+  b.addEventListener('pointerup', stop); b.addEventListener('pointercancel', stop); b.addEventListener('lostpointercapture', stop);
+  b.addEventListener('click', e => { if (e.detail === 0) zoomBy(f); });   // keyboard: Enter / Space
+  b.addEventListener('contextmenu', e => e.preventDefault());
+}
+canvas.addEventListener('wheel', e => { e.preventDefault(); zoomBy(Math.exp((e.ctrlKey ? 8 : 1) * e.deltaY * .0015)); }, { passive: false });
+// #clash : split the flock across the view, so the halves part to the left and right of the screen; step back if both won't fit
+function clashNow() {
+  if (clash.phase === 1 || clash.phase === 2) return;
+  startClash(Math.cos(view.turn), -Math.sin(view.turn));
+  pressShape('free');                        // the split ends any shape
+  const need = (clash.sep + 32 * SIZE) / (Math.tan(camera.fov * Math.PI / 360) * camera.aspect * .9);
+  goal.far = Math.max(goal.far, Math.min(FAR, need));
+}
+
+// Shapes: the buttons down the left (along the bottom on a phone). The worker turns the flock into the shape (see setForm); the camera steps
+// back far enough to take it all in, and for the flat ones comes round level with them.
+const shapeBtns = [...document.querySelectorAll('#shapes button')];
+function pressShape(name) { for (const b of shapeBtns) b.setAttribute('aria-pressed', String(b.dataset.shape === name)); }
+let home = null;             // where the camera was before the first shape; Free goes back there
+function setShape(name) {
+  pressShape(name);
+  sim.send({ form: name, turn: view.turn });
+  if (name === 'free') { if (home && focus.i < 0) { goal.far = home.far; goal.tilt = home.tilt; } home = null; return; }
+  if (!home) home = { far: goal.far, tilt: goal.tilt };
+  if (name === 'heart' || name === 'ring' || name === 'star') goal.tilt = Math.min(.3, Math.max(-.05, goal.tilt));
+  if (name === 'wave') goal.tilt = Math.max(goal.tilt, .55);
+}
+for (const b of shapeBtns) b.onclick = () => setShape(b.dataset.shape);
+// far enough back that the whole shape is on the screen, its near side too
+function frameShape([wide, high, deep]) {
+  if (focus.i >= 0) return;
+  const t = Math.tan(camera.fov * Math.PI / 360);
+  goal.far = Math.min(FAR, Math.max(nearest(), deep + high / (.8 * t), deep + wide / (.85 * t * camera.aspect)));
+}
+if (SHAPE0) { pressShape(SHAPE0); home = { far: view.far, tilt: view.tilt }; }
+
+// Wireframe: every bird drawn as the triangles it is made of, each level of detail in a colour of its own, so you can
+// watch a bird gain detail as it comes closer: white the bird drawn in full, then blue, green, and pink for the smoke.
+const wireBtn = document.getElementById('wire');
+const WIRE = { on: false, was: new Map(), full: new THREE.MeshBasicMaterial({ color: '#ffffff', wireframe: true }) };
+WIRE.full.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', ''); };   // white, not each feather's own colour
+[['#8fd8ff', LITE], ['#b6f09a', LOW], ['#b6f09a', LOWW], ['#ffb8cc', OUTLINE]].forEach(([c, L]) => L.mesh.material.uniforms.uWireC.value.set(c));
+// With it on, each bird also leaves a thread behind it: its way through the air over the last two seconds,
+// fading as it goes. One line per bird and sample, in a ring: each frame moves the newest end of every thread to its
+// bird, and every STEP of the flock's time the ring turns by one, the oldest piece becoming the newest.
+const TRAIL = (() => {
+  const T = 24, STEP = 1 / 12, W = N * 6, arr = new Float32Array(N * T * 6);
+  const g = new THREE.BufferGeometry(), at = new THREE.BufferAttribute(arr, 3).setUsage(THREE.DynamicDrawUsage);
+  g.setAttribute('position', at);
+  const U = { uHead: { value: 0 }, uFrac: { value: 0 }, uWireD: WIRE_D, uC: { value: new THREE.Color('#7cc4ff') } };
+  const mat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: U,
+    vertexShader: WIRE_FADE + `uniform int uHead; uniform float uFrac, uWireD; varying float vA;
+      void main() {
+        // how long ago this end was where it is, in samples: the newest end is now, the oldest T-1 samples back
+        int k = (uHead - gl_VertexID / ${2 * N} + ${T}) % ${T}, e = gl_VertexID & 1;
+        float ago = e == 1 ? (k == 0 ? 0. : float(k - 1) + uFrac) : float(k) + uFrac;
+        vec4 v = viewMatrix * vec4(position, 1.);
+        vA = clamp(1. - ago / ${T - 1}., 0., 1.) * smoothstep(.6, 2.5, -v.z);   // and gone right by the camera
+        // every bird's thread up close; further off, where thousands would cover each pixel, only some of them
+        // (always the same birds), so each still reads as a thread
+        uint b = uint(gl_VertexID % ${2 * N}) / 2u; b = (b ^ 61u) ^ (b >> 16); b *= 9u; b ^= b >> 4; b *= 0x27d4eb2du; b ^= b >> 15;
+        float h = float(b & 65535u) / 65535., keep = clamp(pow(12. / max(-v.z, 1.), 1.5), .015, 1.);
+        vA *= smoothstep(0., .3 * keep, keep - h) * wireFade(-v.z, uWireD);
+        gl_Position = projectionMatrix * v;
+      }`,
+    fragmentShader: `uniform vec3 uC; varying float vA; void main() { gl_FragColor = vec4(uC * .45 * vA * vA, 1.); }`,
+  });
+  const lines = new THREE.LineSegments(g, mat); lines.frustumCulled = false; lines.visible = false;
+  const own = new THREE.Scene(); own.add(lines);
+  let head = 0, acc = 0, fresh = true;
+  return {
+    // drawn last, straight onto the screen, over the birds: one sample a pixel instead of the scene's four
+    draw() { if (lines.visible) { renderer.autoClear = false; renderer.render(own, camera); renderer.autoClear = true; } },
+    lines, show(on) { lines.visible = on; fresh = true; },
+    update(dt) {
+      if (!lines.visible) return;
+      at.clearUpdateRanges();
+      if (fresh) {                       // every thread starts as a point on its bird
+        for (let s = 0; s < T; s++) for (let i = 0, o = s * W; i < N; i++, o += 6) { const k = i * 3;
+          arr[o] = arr[o + 3] = pos[k]; arr[o + 1] = arr[o + 4] = pos[k + 1]; arr[o + 2] = arr[o + 5] = pos[k + 2]; }
+        at.addUpdateRange(0, arr.length); fresh = false; acc = 0;
+      }
+      acc += dt;
+      if (acc >= STEP) {                 // the ring turns: the newest piece is kept, a new one starts where it ends
+        acc = Math.min(acc - STEP, STEP * .999);
+        const p = head * W; head = (head + 1) % T;
+        for (let i = 0, o = head * W, q = p; i < N; i++, o += 6, q += 6) { arr[o] = arr[q + 3]; arr[o + 1] = arr[q + 4]; arr[o + 2] = arr[q + 5]; }
+      }
+      for (let i = 0, o = head * W + 3, k = 0; i < N; i++, o += 6, k += 3) { arr[o] = pos[k]; arr[o + 1] = pos[k + 1]; arr[o + 2] = pos[k + 2]; }
+      at.addUpdateRange(head * W, W); at.needsUpdate = true;
+      U.uHead.value = head; U.uFrac.value = acc / STEP;
+    },
+  };
+})();
+function setWire(on) {
+  WIRE.on = on; TRAIL.show(on); skyMat.uniforms.uDark.value = on ? 1 : 0;
+  for (const L of levels) L.mesh.material.uniforms.uWire.value = on ? 1 : 0;
+  starling.bird.traverse(o => {
+    if (!o.isMesh) return;
+    if (on) { WIRE.was.set(o, o.material); o.material = WIRE.full; }
+    else if (WIRE.was.has(o)) o.material = WIRE.was.get(o);
+  });
+  if (!on) WIRE.was.clear();
+  wireBtn.setAttribute('aria-pressed', String(on));
+}
+wireBtn.onclick = () => setWire(!WIRE.on);
+if (/wire/.test(hash)) setWire(true);           // #wire : start with it on
+// How it works: the card opens over the flock; the close button, Esc or a click on the dimmed page around it shuts it.
+// While it is open, the list of sections follows the reading, the numbers in it are live, and the rules playground flies.
+const touch = matchMedia('(pointer: coarse)').matches;
+const about = document.getElementById('about'), aboutBody = about.querySelector('.body');
+const fill = (sel, v) => { for (const el of about.querySelectorAll(sel)) el.textContent = v; };
+const en = v => v.toLocaleString('en');
+fill('.n-birds', en(N));
+if (touch) {                                      // on a phone the hawk is a finger, a bird is double-tapped, a zoom is a pinch
+  fill('.w-hawk', 'Your finger'); fill('.w-dbl', 'Double-tap'); fill('.w-zoom', 'pinch'); fill('.w-ptr', 'Touch the birds');
+}
+// the sections: a click scrolls there, leaving the address alone (the page reads it for settings), and the one being
+// read is marked as you scroll; in a row of chips (a phone) it is brought into view
+const smooth = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+const toc = [...about.querySelectorAll('.toc a')], tocBox = about.querySelector('.toc');
+const secs = toc.map(a => about.querySelector(a.getAttribute('href')));
+toc.forEach((a, i) => a.onclick = e => { e.preventDefault(); aboutBody.scrollTo({ top: secs[i].offsetTop - 4, behavior: smooth() }); });
+let reading = -1, spyQ = 0;
+function spy() {
+  const top = aboutBody.scrollTop, end = top + aboutBody.clientHeight >= aboutBody.scrollHeight - 4;
+  let at = 0; for (let i = 0; i < secs.length; i++) if (secs[i].offsetTop <= top + 90) at = i;
+  if (end) at = secs.length - 1;
+  if (at === reading) return;
+  if (reading >= 0) toc[reading].removeAttribute('aria-current');
+  reading = at; const a = toc[at]; a.setAttribute('aria-current', 'true');
+  if (tocBox.scrollWidth > tocBox.clientWidth + 1) tocBox.scrollTo({ left: a.offsetLeft - (tocBox.clientWidth - a.offsetWidth) / 2, behavior: smooth() });
+  else if (tocBox.scrollHeight > tocBox.clientHeight + 1) tocBox.scrollTo({ top: a.offsetTop - (tocBox.clientHeight - a.offsetHeight) / 2, behavior: smooth() });
+}
+aboutBody.addEventListener('scroll', () => { if (!spyQ) spyQ = requestAnimationFrame(() => { spyQ = 0; spy(); }); }, { passive: true });
+// the live numbers: the flock's own, read twice a second
+function live() {
+  fill('.v-parts', sim.parts); fill('.v-parts-w', sim.parts === 1 ? 'worker' : 'workers');
+  fill('.v-step', sim.ms ? sim.ms.toFixed(1) : '…'); fill('.v-fps', window.fps ? Math.round(window.fps) : '…');
+  const L = window.lod;
+  if (L) { fill('.v-full', en(L.full)); fill('.v-lite', en(L.lite)); fill('.v-low', en(L.low)); fill('.v-out', en(L.outline)); }
+}
+// settings in the address: the page reads them as it loads, so a click sets one and reloads (a new tab loads it anyway)
+for (const a of about.querySelectorAll('.flags a, .now a')) a.addEventListener('click', e => {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault(); location.hash = a.getAttribute('href').slice(1); location.reload();
+});
+if (hash.length > 1) { const now = about.querySelector('.now'); now.hidden = false; now.querySelector('code').textContent = decodeURIComponent(hash); }
+
+// The rules playground: a small flock in two dimensions, flying by the same three rules (each bird's 7 nearest, by
+// count, across edges that wrap round), each of which can be switched off. The pointer is the hawk. It flies only
+// while the card is open and the playground is in view.
+const rules = (() => {
+  const box = about.querySelector('.play'), cv = box.querySelector('canvas'), ctx = cv.getContext('2d'), say = box.querySelector('.say');
+  const U = 9, K = 7;                       // a unit, in CSS pixels; the birds each one watches
+  const CRUISE = 7.5, SLOW = 5, FAST = 11, CLOSE = 1.8, ALIGN = 2.2, COHERE = 1.6, SEP = 9, HAWK = 6;
+  const on = { close: true, same: true, room: true };
+  const SAY = {
+    '111': 'All three on: a flock. Nobody leads it, and it holds together.',
+    '011': 'Without Stays close, nothing pulls the birds together. They line up and fly along, but the flock spreads thin and comes apart.',
+    '101': 'Without Flies the same way, they still bunch up but go nowhere: a buzzing swarm, like gnats.',
+    '110': 'Without Keeps some room, they pile onto each other and fly in tight knots.',
+    '001': 'Only Keeps some room: the birds spread out and fly every which way.',
+    '010': 'Only Flies the same way: neighbours line up in streams, but nothing holds them together.',
+    '100': 'Only Stays close: they collapse into clumps that tumble about.',
+    '000': 'No rules: every bird flies on by itself.',
+  };
+  let W = 0, H = 0, dpr = 1, n = 0, run = false, seen = true, raf = 0, last = 0, acc = 0;
+  let x, y, vx, vy, ax, ay, wx, wy;
+  const ni = new Int32Array(K), nd = new Float32Array(K), nx = new Float32Array(K), ny = new Float32Array(K);
+  const mine = { c: 0, dx: new Float32Array(K), dy: new Float32Array(K) };     // the orange bird's 7, to draw
+  const hawk = { x: 0, y: 0, until: -1 };
+  function scatter() {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * 6.2832;
+      x[i] = Math.random() * W; y[i] = Math.random() * H; vx[i] = Math.cos(a) * CRUISE; vy[i] = Math.sin(a) * CRUISE; wx[i] = wy[i] = 0;
+    }
+    mine.c = 0;
+  }
+  // the canvas's size, in units; the birds are made the first time it has one
+  function fit() {
+    const r = cv.getBoundingClientRect(); if (!r.width || !r.height) return false;
+    const w = r.width / U, h = r.height / U, d = Math.min(2, devicePixelRatio || 1);
+    if (w === W && h === H && d === dpr) return true;
+    W = w; H = h; dpr = d; cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d);
+    if (!n) {
+      n = Math.round(Math.min(190, Math.max(60, W * H / 11)));
+      [x, y, vx, vy, ax, ay, wx, wy] = Array.from({ length: 8 }, () => new Float32Array(n));
+      scatter();
+    } else for (let i = 0; i < n; i++) { x[i] = (x[i] % W + W) % W; y[i] = (y[i] % H + H) % H; }
+    return true;
+  }
+  function step(dt) {
+    const c2 = CLOSE * CLOSE, hw = W / 2, hh = H / 2, scared = performance.now() < hawk.until;
+    for (let i = 0; i < n; i++) {
+      const xi = x[i], yi = y[i];
+      let c = 0;
+      for (let j = 0; j < n; j++) {
+        if (j === i) continue;
+        let dx = x[j] - xi, dy = y[j] - yi;
+        if (dx > hw) dx -= W; else if (dx < -hw) dx += W;
+        if (dy > hh) dy -= H; else if (dy < -hh) dy += H;
+        const d2 = dx * dx + dy * dy;
+        if (c < K || d2 < nd[K - 1]) {        // keep the 7 nearest, sorted
+          let p = c < K ? c++ : K - 1;
+          while (p > 0 && nd[p - 1] > d2) { nd[p] = nd[p - 1]; ni[p] = ni[p - 1]; nx[p] = nx[p - 1]; ny[p] = ny[p - 1]; p--; }
+          nd[p] = d2; ni[p] = j; nx[p] = dx; ny[p] = dy;
+        }
+      }
+      let mvx = 0, mvy = 0, mx = 0, my = 0, px = 0, py = 0;
+      for (let m = 0; m < c; m++) {
+        const j = ni[m], d2 = nd[m];
+        mvx += vx[j]; mvy += vy[j]; mx += nx[m]; my += ny[m];
+        if (d2 < c2 && d2 > 1e-6) { const q = 1 - d2 / c2, f = q * q / d2; px -= nx[m] * f; py -= ny[m] * f; }
+      }
+      let fx = 0, fy = 0;
+      if (c) {
+        if (on.same) { fx += (mvx / c - vx[i]) * ALIGN; fy += (mvy / c - vy[i]) * ALIGN; }
+        if (on.close) { fx += mx / c * COHERE; fy += my / c * COHERE; }
+        if (on.room) { fx += px * SEP; fy += py * SEP; }
+      }
+      if (i === 0) { mine.c = c; mine.dx.set(nx); mine.dy.set(ny); }
+      wx[i] = wx[i] * .96 + (Math.random() - .5) * 1.2; wy[i] = wy[i] * .96 + (Math.random() - .5) * 1.2;
+      fx += wx[i]; fy += wy[i];
+      if (scared) {
+        let dx = xi - hawk.x, dy = yi - hawk.y;
+        if (dx > hw) dx -= W; else if (dx < -hw) dx += W;
+        if (dy > hh) dy -= H; else if (dy < -hh) dy += H;
+        const d = Math.hypot(dx, dy) + 1e-3;
+        if (d < HAWK) { const f = (1 - d / HAWK) * 70 / d; fx += dx * f; fy += dy * f; }
+      }
+      const sp = Math.hypot(vx[i], vy[i]) + 1e-6, k = (CRUISE - sp) * 1.5 / sp;
+      fx += vx[i] * k; fy += vy[i] * k;
+      const g = 1 / Math.sqrt(1 + (fx * fx + fy * fy) / 1600);      // at most about 40, reached softly
+      ax[i] = fx * g; ay[i] = fy * g;
+    }
+    for (let i = 0; i < n; i++) {
+      const u = vx[i] + ax[i] * dt, v = vy[i] + ay[i] * dt, sp = Math.hypot(u, v) + 1e-6, s = Math.min(FAST, Math.max(SLOW, sp)) / sp;
+      vx[i] = u * s; vy[i] = v * s;
+      x[i] = (x[i] + vx[i] * dt + W) % W; y[i] = (y[i] + vy[i] * dt + H) % H;
+    }
+  }
+  function dart(i, k) {
+    const sp = Math.hypot(vx[i], vy[i]) + 1e-6, fx = vx[i] / sp * k, fy = vy[i] / sp * k, X = x[i], Y = y[i];
+    ctx.moveTo(X + fx * .6, Y + fy * .6);
+    ctx.lineTo(X - fx * .45 - fy * .34, Y - fy * .45 + fx * .34);
+    ctx.lineTo(X - fx * .22, Y - fy * .22);
+    ctx.lineTo(X - fx * .45 + fy * .34, Y - fy * .45 - fx * .34);
+    ctx.closePath();
+  }
+  function draw() {
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#121019'; ctx.fillRect(0, 0, cv.width, cv.height);
+    const s = dpr * U; ctx.setTransform(s, 0, 0, s, 0, 0); ctx.lineCap = 'round';
+    if (performance.now() < hawk.until) {
+      ctx.beginPath(); ctx.arc(hawk.x, hawk.y, HAWK, 0, 6.2832);
+      ctx.fillStyle = 'rgba(255,191,138,.07)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,191,138,.4)'; ctx.lineWidth = 1 / U; ctx.stroke();
+    }
+    ctx.beginPath();
+    for (let m = 0; m < mine.c; m++) { ctx.moveTo(x[0], y[0]); ctx.lineTo(x[0] + mine.dx[m], y[0] + mine.dy[m]); }
+    ctx.strokeStyle = 'rgba(255,191,138,.6)'; ctx.lineWidth = 1.2 / U; ctx.stroke();
+    ctx.beginPath();                          // a short streak behind each bird
+    for (let i = 0; i < n; i++) { ctx.moveTo(x[i], y[i]); ctx.lineTo(x[i] - vx[i] * .1, y[i] - vy[i] * .1); }
+    ctx.strokeStyle = 'rgba(255,255,255,.2)'; ctx.lineWidth = 1.4 / U; ctx.stroke();
+    ctx.beginPath(); for (let i = 1; i < n; i++) dart(i, 1);
+    ctx.fillStyle = 'rgba(255,255,255,.88)'; ctx.fill();
+    ctx.beginPath(); dart(0, 1.45); ctx.fillStyle = '#ffbf8a'; ctx.fill();
+  }
+  function tick(now) {
+    if (!run) return;
+    raf = requestAnimationFrame(tick);
+    const dt = Math.min(.05, Math.max(0, now - last) / 1000); last = now;
+    if (!seen || !fit()) return;
+    acc += dt; let k = 0;
+    while (acc >= 1 / 60 && k < 3) { step(1 / 60); acc -= 1 / 60; k++; }
+    if (k === 3) acc = 0;
+    draw();
+  }
+  new IntersectionObserver(es => { for (const e of es) seen = e.isIntersecting; }, { root: aboutBody }).observe(cv);
+  const aimAt = e => {
+    const r = cv.getBoundingClientRect();
+    hawk.x = (e.clientX - r.left) / U; hawk.y = (e.clientY - r.top) / U;
+    hawk.until = performance.now() + (e.pointerType === 'mouse' ? 1e9 : 700);   // a touch scares them for a moment
+  };
+  cv.addEventListener('pointermove', aimAt); cv.addEventListener('pointerdown', aimAt);
+  cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') hawk.until = -1; });
+  const tell = () => { say.textContent = SAY[`${+on.close}${+on.same}${+on.room}`]; };
+  for (const b of box.querySelectorAll('[data-rule]')) b.onclick = () => {
+    on[b.dataset.rule] = !on[b.dataset.rule]; b.setAttribute('aria-pressed', String(on[b.dataset.rule])); tell();
+  };
+  box.querySelector('[data-act="scatter"]').onclick = () => { if (n) scatter(); };
+  tell();
+  return {
+    start() { if (run) return; run = true; last = performance.now(); acc = 0; raf = requestAnimationFrame(tick); },
+    stop() { run = false; cancelAnimationFrame(raf); },
+    on, get n() { return n; },
+  };
+})();
+
+let liveT = 0;
+document.getElementById('about-btn').onclick = () => {
+  about.showModal(); aboutBody.focus({ preventScroll: true });
+  live(); clearInterval(liveT); liveT = setInterval(live, 500);
+  spy(); rules.start();
+};
+about.addEventListener('close', () => { clearInterval(liveT); rules.stop(); });
+about.querySelector('.close').onclick = () => about.close();
+about.addEventListener('click', e => { if (e.target === about) about.close(); });
+// a tap on an icon whose name isn't written beside it shows the name for a moment
+const barBtns = [...document.querySelectorAll('.bar button')];
+for (const b of barBtns) b.addEventListener('pointerup', e => {
+  if (e.pointerType === 'mouse') return;
+  for (const o of barBtns) if (o !== b) o.classList.remove('say');
+  b.classList.add('say'); clearTimeout(b.sayT); b.sayT = setTimeout(() => b.classList.remove('say'), 1400);
+});
+addEventListener('keydown', e => {
+  if (about.open) return;                        // keys belong to the card while it is open (Esc shuts it, not the follow)
+  if (e.key === '+' || e.key === '=') zoomBy(.6);
+  if (e.key === '-' || e.key === '_') zoomBy(1 / .6);
+  if (e.key === 'Escape') letGo();
+});
+
+const hintEl = document.getElementById('hint');
+function showHint() {
+  hintEl.textContent = SOLO ? 'One starling, as the flock draws it up close · drag to look around · scroll to zoom'
+    : focus.i >= 0
+    ? (touch ? 'Following one starling' + (SLOWMO < 1 ? ', in slow motion' : '') + ' · drag to fly round it · double-tap the sky or pinch out to let go'
+             : 'Following one starling' + (SLOWMO < 1 ? ', in slow motion' : '') + ' · drag to fly round it · Esc, double-click the sky or zoom out to let go')
+    : (touch ? 'Tap the flock to scare it · double-tap a bird to follow it · drag to look around · pinch to zoom'
+             : 'Move the mouse through the flock to scare it · double-click a bird to follow it · drag to look around · scroll to zoom');
+}
+showHint();
+
+// the mouse scares the birds while it moves over the flock (not while dragging); a tap does the same on a phone
+const mouse = { x: 0, y: 0, at: -1e9 };
+const aim = (e) => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.at = performance.now(); };
+let downAt = null, lastTap = null;
+
+const fingers = new Map(); let spread = 0;
+canvas.addEventListener('pointerdown', e => {
+  canvas.setPointerCapture(e.pointerId); fingers.set(e.pointerId, [e.clientX, e.clientY]); spread = 0;
+  downAt = { x: e.clientX, y: e.clientY, t: performance.now() };
+  mouse.at = -1e9;                                   // grabbing the view puts the hawk away
+});
+canvas.addEventListener('pointerleave', () => { if (!fingers.size) mouse.at = -1e9; });
+canvas.addEventListener('pointermove', e => {
+  const was = fingers.get(e.pointerId);
+  if (!was) { if (e.pointerType === 'mouse') aim(e); return; }
+  fingers.set(e.pointerId, [e.clientX, e.clientY]);
+  if (fingers.size === 1) {
+    goal.turn -= (e.clientX - was[0]) * .005;
+    goal.tilt = Math.min(1.35, Math.max(-.7, goal.tilt + (e.clientY - was[1]) * .005));
+  } else if (fingers.size === 2) {
+    const [a, b] = [...fingers.values()], now = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (spread) zoomBy(spread / now);
+    spread = now;
+  }
+});
+const pickAt = (x, y) => { const i = birdAt(x, y); if (i >= 0) follow(i); else letGo(); };
+const lift = e => {
+  fingers.delete(e.pointerId); spread = 0;
+  // a quick tap without dragging: scare the birds there; two quick taps: follow the bird there
+  if (downAt && e.type === 'pointerup' && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 8 && performance.now() - downAt.t < 350) {
+    aim(e);
+    if (e.pointerType !== 'mouse') {
+      const now = performance.now();
+      if (lastTap && now - lastTap.t < 350 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) { pickAt(e.clientX, e.clientY); lastTap = null; }
+      else lastTap = { x: e.clientX, y: e.clientY, t: now };
+    }
+  }
+  downAt = null;
+};
+canvas.addEventListener('pointerup', lift); canvas.addEventListener('pointercancel', lift);
+canvas.addEventListener('dblclick', e => pickAt(e.clientX, e.clientY));
+
+function resize() {
+  const w = canvas.clientWidth, h = canvas.clientHeight, pr = renderer.getPixelRatio();
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+  const W = Math.round(w * pr), H = Math.round(h * pr);
+  POST.size(W, H);
+  pxK = SPAN * H / (2 * Math.tan(camera.fov * Math.PI / 360));
+  // on screen a bird is about  pxK / distance  pixels across; an outline is kept at least 2 px
+  OUTLINE.mesh.material.uniforms.uMin.value = 2 / pxK;
+}
+addEventListener('resize', resize); resize();
+
+// ---- go --------------------------------------------------------------------
+// once the worker's first step is in (the flock jumped ahead already for #still and #jump)
+function begin() {
+  for (let s = 0; s < (still || jump) * 30; s++) flapAll(1 / 30, -1);
+  if (still || jump) target.set(middle[0], middle[1], middle[2]);
+  if (/clash/.test(hash)) clashNow();        // #clash : start with the split
+  if (SHAPE0 === 'wave') view.tilt = goal.tilt = Math.max(goal.tilt, .55);
+  if (/follow/.test(hash) && !SOLO) {         // #follow : start alongside one bird near the middle of the flock
+    let best = 0, bd = Infinity;
+    for (let i = 0; i < N; i++) { const d = (pos[i * 3] - middle[0]) ** 2 + (pos[i * 3 + 1] - middle[1]) ** 2 + (pos[i * 3 + 2] - middle[2]) ** 2; if (d < bd) { bd = d; best = i; } }
+    follow(best); view.far = goal.far; view.turn = goal.turn; focus.blend = 1;
+  }
+}
+if (sim.ready) begin(); else sim.onReady = begin;
+
+// the line from the camera through the cursor. The mouse stays scary while it moves and for a moment after.
+const ray = new THREE.Vector3();
+function aimChaser(now) {
+  const quiet = (now - mouse.at) / 1000;
+  chaser.on = fingers.size ? 0 : quiet < .25 ? 1 : Math.max(0, 1 - (quiet - .25));
+  if (!chaser.on) return;
+  ray.set(mouse.x / canvas.clientWidth * 2 - 1, 1 - mouse.y / canvas.clientHeight * 2, .5).unproject(camera).sub(camera.position).normalize();
+  chaser.ox = camera.position.x; chaser.oy = camera.position.y; chaser.oz = camera.position.z;
+  chaser.dx = ray.x; chaser.dy = ray.y; chaser.dz = ray.z;
+  // SCARE_PX on screen, measured at the flock's distance
+  const perPx = 2 * view.far * Math.tan(camera.fov * Math.PI / 360) / canvas.clientHeight;
+  chaser.r = Math.min(30, Math.max(3, SCARE_PX * perPx));
+}
+
+// Up close, time slows, down to SLOWMO a wingspan or two from a bird (#slowmo=.25; #slowmo=1 : never). A wing beats
+// 11.5 times a second: seen that close, at 60 frames a second, it jumps a fifth of a beat from one frame to the next
+// and flickers. Slowed, it sweeps. The camera, the mouse and the buttons keep to real time; only the birds slow.
+let pace = 1;
+function paceFor(far) {
+  if (SOLO || still) return 1;
+  const s = Math.min(1, Math.max(0, Math.log(far / FOLLOW_FAR) / Math.log(14 / FOLLOW_FAR)));
+  return SLOWMO + (1 - SLOWMO) * s * s * (3 - 2 * s);
+}
+
+let last = performance.now(), fps = 60;
+const paced = framePacer();             // in starling.js: frame times in whole frames of the screen's refresh
+// Sharpness follows speed. A big, sharp screen (a retina laptop full screen is 2880 x 1800) can cost the GPU more than
+// a frame's time; then the scene is drawn at a lower pixel ratio, a quarter step at a time, down to 1. Judged on 1.5 s
+// of frames once things have settled, and never back up while the window stays the same size, so it can't see-saw.
+const PR_MAX = Math.min(devicePixelRatio, 2);
+const sharp = { n: 0, sum: 0, skip: 90 };
+function sharpness(gap) {
+  if (gap > 100) return;                                   // a hidden tab or a hiccup, not a slow GPU
+  if (sharp.skip > 0) { sharp.skip--; return; }
+  sharp.sum += gap; if (++sharp.n < 90) return;
+  const avg = sharp.sum / sharp.n; sharp.n = sharp.sum = 0;
+  const pr = renderer.getPixelRatio();
+  if (avg > 19 && pr > 1) { renderer.setPixelRatio(Math.max(1, pr - .25)); resize(); sharp.skip = 45; }
+  window.pixelRatio = renderer.getPixelRatio();
+}
+addEventListener('resize', () => { if (renderer.getPixelRatio() !== PR_MAX) { renderer.setPixelRatio(PR_MAX); resize(); } sharp.n = sharp.sum = 0; sharp.skip = 90; });
+function frame(now) {
+  const gap = now - last, real = Math.max(0, Math.min(paced(gap) / 1000, 1 / 30)); last = now;   // the first frame's time can be older than `last`
+  if (gap > 0) fps += (1000 / gap - fps) * .05;
+  if (!sim.ready) { requestAnimationFrame(frame); return; }
+  if (sim.ready) sharpness(gap);
+  const t0 = performance.now();
+  pace += (paceFor(view.far) - pace) * (1 - Math.exp(-real * 3)); window.pace = pace;
+  WIRE_D.value = view.far;
+  const dt = real * pace;                   // the birds' time
+  if (!still) clock += dt;
+  aimChaser(now);
+  sync(dt);
+  window.stepMs = sim.ms;                   // the worker's time for one step of the flock, off the page
+  flapAll(still ? 0 : dt, hero.i);
+  TRAIL.update(still ? 0 : dt);
+
+  // zoomed right in, the camera takes the bird nearest the middle of the view; zoomed back out, it lets go
+  if (!SOLO) {
+    if (focus.i < 0 && goal.far < LOCK_FAR) follow(birdAhead());
+    else if (focus.i >= 0 && goal.far > UNLOCK_FAR) letGo();
+  }
+  // following, the camera turns as the bird turns, keeping its angle to the bird
+  if (focus.i >= 0) {
+    const k = focus.i * 3, turn = wrap(Math.atan2(vel[k], vel[k + 2]) - focus.head) * (1 - Math.exp(-real * 3));
+    focus.head += turn; goal.turn += turn; view.turn += turn;
+  }
+  const ease = 1 - Math.exp(-real * 6);
+  view.turn += (goal.turn - view.turn) * ease; view.tilt += (goal.tilt - view.tilt) * ease;
+  view.far *= Math.pow(goal.far / view.far, ease);
+  focus.blend += ((focus.i >= 0 ? 1 : 0) - focus.blend) * (1 - Math.exp(-real * 2.5));
+  const follow1 = 1 - Math.exp(-real * 1.2);
+  target.x += (middle[0] - target.x) * follow1; target.y += (middle[1] - target.y) * follow1; target.z += (middle[2] - target.z) * follow1;
+  look.copy(target);
+  if (focus.last >= 0 && focus.blend > 1e-3) {
+    const k = focus.last * 3, s = focus.blend * focus.blend * (3 - 2 * focus.blend);
+    look.x += (pos[k] - look.x) * s; look.y += (pos[k + 1] - look.y) * s; look.z += (pos[k + 2] - look.z) * s;
+  }
+  if (SOLO) look.set(pos[0], pos[1], pos[2]);
+  const c = Math.cos(view.tilt);
+  camera.position.set(look.x + view.far * c * Math.sin(view.turn), look.y + view.far * Math.sin(view.tilt), look.z + view.far * c * Math.cos(view.turn));
+  camera.lookAt(look); camera.updateMatrixWorld();
+  sky.position.copy(camera.position);
+
+  measure();
+  placeHero(dt);
+  pack();
+  SHARED.uSunV.value.copy(SUN).transformDirection(camera.matrixWorldInverse);
+  const focused = focus.last >= 0 && focus.last === hero.i;
+  POST.U.uAmount.value = focus.blur && focused && !WIRE.on ? focus.blend * focus.blend * (3 - 2 * focus.blend) : 0;
+  if (focused) POST.U.uFocus.value = camera.position.distanceTo(hero.box.position);
+  POST.render();
+  window.frameMs = performance.now() - t0; window.fps = fps;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
