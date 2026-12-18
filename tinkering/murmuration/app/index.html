@@ -2534,16 +2534,6 @@ function paceFor(far) {
 }
 
 let last = performance.now(), fps = 60;
-// #debug (or three quick taps on the top-left hint): a readout of what this device is doing, for fixing things on a
-// real phone. Shows the build, frame rate, how fast the birds' time runs, the camera distance and the pixel ratio.
-const BUILD = '2026-12-17e';
-let dbg = /debug/.test(location.hash), dbgEl = null, dbgAt = 0, dbgTaps = [];
-function dbgShow(now) {
-  if (now - dbgAt < 250) return; dbgAt = now;
-  if (!dbgEl) { dbgEl = document.createElement('div'); dbgEl.style.cssText = 'position:fixed;left:12px;top:64px;z-index:50;font:12px/1.5 ui-monospace,Menlo,monospace;color:#fff;background:rgba(0,0,0,.6);padding:8px 10px;border-radius:10px;pointer-events:none;white-space:pre'; document.body.append(dbgEl); }
-  dbgEl.textContent = `build ${BUILD}\nfps ${fps.toFixed(0)}  page ${(window.frameMs || 0).toFixed(1)} ms\nstep ${(sim.ms || 0).toFixed(1)} ms every 1/${Math.round(1 / sim.H)} s\nbirds ${N}  pixel ratio ${renderer.getPixelRatio()}\ntime speed ${pace.toFixed(2)}  (slow-mo ${SLOWMO})\ncamera ${view.far.toFixed(1)}  following ${focus.i >= 0 ? 'yes' : 'no'}`;
-}
-addEventListener('pointerdown', e => { if (e.clientY > 60 || e.clientX > 260) return; const t = performance.now(); dbgTaps = dbgTaps.filter(x => t - x < 700); dbgTaps.push(t); if (dbgTaps.length >= 3) { dbg = !dbg; dbgTaps = []; if (!dbg && dbgEl) { dbgEl.remove(); dbgEl = null; } } });
 const paced = framePacer();             // in starling.js: frame times in whole frames of the screen's refresh
 // Sharpness follows speed, on computers only. A big, sharp screen (a retina laptop full screen is 2880 x 1800) can cost
 // the GPU more than a frame's time; then the scene is drawn at a lower pixel ratio, a quarter step at a time, down to 1.
@@ -2570,7 +2560,6 @@ function frame(now) {
   sharpness(gap);
   const t0 = performance.now();
   pace += (paceFor(view.far) - pace) * (1 - Math.exp(-real * 3)); window.pace = pace;
-  if (dbg) dbgShow(now);
   WIRE_D.value = view.far;
   const dt = real * pace;                   // the birds' time
   if (!still) clock += dt;
